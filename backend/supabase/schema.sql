@@ -61,6 +61,49 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
 
+CREATE OR REPLACE FUNCTION public.enforce_daily_custom_quest_xp_cap()
+RETURNS TRIGGER AS $$
+DECLARE
+  earned_today INT;
+  remaining_xp INT;
+  daily_cap INT := 150;
+BEGIN
+  IF NEW.is_daily = FALSE
+     AND (NEW.status = 'completed' OR NEW.is_completed = TRUE)
+     AND (OLD.status IS DISTINCT FROM 'completed' AND OLD.is_completed IS DISTINCT FROM TRUE) THEN
+
+    NEW.status := 'completed';
+    NEW.is_completed := TRUE;
+    IF NEW.completed_at IS NULL THEN
+      NEW.completed_at := NOW();
+    END IF;
+
+    SELECT COALESCE(SUM(xp_reward), 0)
+    INTO earned_today
+    FROM public.quests
+    WHERE user_id = NEW.user_id
+      AND is_daily = FALSE
+      AND (status = 'completed' OR is_completed = TRUE)
+      AND DATE(completed_at AT TIME ZONE 'Asia/Jakarta') = DATE(NOW() AT TIME ZONE 'Asia/Jakarta')
+      AND id <> NEW.id;
+
+    remaining_xp := GREATEST(0, daily_cap - earned_today);
+
+    IF NEW.xp_reward > remaining_xp THEN
+      NEW.xp_reward := remaining_xp;
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_cap_custom_quest_xp ON public.quests;
+CREATE TRIGGER trg_cap_custom_quest_xp
+  BEFORE UPDATE ON public.quests
+  FOR EACH ROW
+  EXECUTE PROCEDURE public.enforce_daily_custom_quest_xp_cap();
+
 CREATE INDEX IF NOT EXISTS idx_profiles_xp_streak ON public.profiles (xp DESC, streak DESC);
 CREATE INDEX IF NOT EXISTS idx_quests_user_id ON public.quests (user_id);
 CREATE INDEX IF NOT EXISTS idx_quests_status_created ON public.quests (status, created_at);
