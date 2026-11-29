@@ -27,18 +27,23 @@ INSERT INTO public.friendships (user_id, friend_id, status) VALUES
   ('11111111-1111-1111-1111-111111111105', '11111111-1111-1111-1111-111111111101', 'pending')
 ON CONFLICT DO NOTHING;
 
+
+
+
+-- DATA DUMMY RIKO (DESEMBER 2026)
+-- Bagian: Query Performance (Top 5 XP & Streak, Top 5 Custom Quest)
 INSERT INTO public.quests (user_id, title, description, category, difficulty, xp_reward, is_daily, is_completed, completed_at, created_at) VALUES
   ('11111111-1111-1111-1111-111111111101', 'Review Pull Request Fitur Leaderboard', 'Memeriksa kode teman sebelum merge ke main', 'Produktivitas', 'Medium', 50, FALSE, TRUE, '2026-12-02 20:30:00+07', '2026-12-02 16:00:00+07'),
   ('11111111-1111-1111-1111-111111111101', 'Belajar Window Function SQL', 'Mempelajari RANK dan DENSE_RANK untuk peringkat', 'Belajar', 'Hard', 100, FALSE, TRUE, '2026-12-05 21:00:00+07', '2026-12-04 19:00:00+07'),
-  ('11111111-1111-1111-1111-111111111101', 'Olahraga Pagi 20 Menit', 'Senam ringan sebelum berangkat kuliah', 'Kesehatan', 'Easy', 20, TRUE, TRUE, '2026-12-08 06:45:00+07', '2026-12-08 05:30:00+07'),
+  ('11111111-1111-1111-1111-111111111101', 'Rapikan Tempat Tidur', 'Merapikan selimut dan bantal setelah bangun tidur', 'Produktivitas', 'Easy', 20, TRUE, TRUE, '2026-12-08 06:45:00+07', '2026-12-08 05:30:00+07'),
   ('11111111-1111-1111-1111-111111111102', 'Konfigurasi Environment Variable Vite', 'Menyiapkan file .env untuk koneksi Supabase', 'Produktivitas', 'Easy', 20, FALSE, TRUE, '2026-12-01 14:00:00+07', '2026-12-01 10:00:00+07'),
   ('11111111-1111-1111-1111-111111111102', 'Menyusun Laporan Basis Data', 'Merapikan ERD dan penjelasan relasi tabel', 'Belajar', 'Medium', 50, FALSE, TRUE, '2026-12-10 22:00:00+07', '2026-12-09 15:00:00+07'),
   ('11111111-1111-1111-1111-111111111102', 'Latihan Normalisasi 3NF', 'Mengerjakan soal normalisasi sampai 3NF', 'Belajar', 'Medium', 50, FALSE, FALSE, NULL, '2026-12-12 09:00:00+07'),
-  ('11111111-1111-1111-1111-111111111102', 'Minum Air 2 Liter', 'Mencatat konsumsi air putih harian', 'Kesehatan', 'Easy', 20, TRUE, TRUE, '2026-12-15 21:30:00+07', '2026-12-15 07:00:00+07'),
+  ('11111111-1111-1111-1111-111111111102', 'Cuci Piring Setelah Makan', 'Mencuci dan menata piring kotor', 'Produktivitas', 'Easy', 20, TRUE, TRUE, '2026-12-15 21:30:00+07', '2026-12-15 07:00:00+07'),
   ('11111111-1111-1111-1111-111111111103', 'Pasang Tailwind pada Halaman Quest', 'Mengubah quest.css menjadi class Tailwind', 'Produktivitas', 'Medium', 50, FALSE, TRUE, '2026-12-03 18:00:00+07', '2026-12-03 13:00:00+07'),
   ('11111111-1111-1111-1111-111111111103', 'Uji Responsif di Layar Ponsel', 'Memeriksa tampilan Dashboard di ukuran mobile', 'Produktivitas', 'Easy', 20, FALSE, TRUE, '2026-12-11 17:30:00+07', '2026-12-11 15:00:00+07'),
   ('11111111-1111-1111-1111-111111111103', 'Baca Dokumentasi Supabase Auth', 'Memahami alur signUp dan signInWithPassword', 'Belajar', 'Medium', 50, FALSE, FALSE, NULL, '2026-12-18 10:00:00+07'),
   ('11111111-1111-1111-1111-111111111104', 'Buat Query Top 5 XP Tertinggi', 'Menulis query ranking pengguna untuk Admin Dashboard', 'Belajar', 'Medium', 50, FALSE, TRUE, '2026-12-06 20:00:00+07', '2026-12-06 14:00:00+07'),
-  ('11111111-1111-1111-1111-111111111104', 'Jalan Kaki 5.000 Langkah', 'Target langkah harian sore hari', 'Kesehatan', 'Easy', 20, TRUE, TRUE, '2026-12-20 18:30:00+07', '2026-12-20 08:00:00+07'),
+  ('11111111-1111-1111-1111-111111111104', 'Bersihkan Kamar Mandi', 'Menyikat lantai dan wastafel kamar mandi', 'Kesehatan', 'Easy', 20, TRUE, TRUE, '2026-12-20 18:30:00+07', '2026-12-20 08:00:00+07'),
   ('11111111-1111-1111-1111-111111111105', 'Uji Endpoint Friendships di Postman', 'Mengetes GET, POST, dan DELETE data pertemanan', 'Belajar', 'Medium', 50, FALSE, TRUE, '2026-12-14 19:15:00+07', '2026-12-14 16:00:00+07'),
   ('11111111-1111-1111-1111-111111111106', 'Siapkan Slide Presentasi UAS', 'Menyusun ringkasan fitur DoneQuest untuk demo', 'Produktivitas', 'Hard', 100, FALSE, FALSE, NULL, '2026-12-22 11:00:00+07');

@@ -54,3 +54,9 @@ DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
+
+-- Optimasi performa: mempercepat leaderboard XP/streak di dashboard admin
+CREATE INDEX IF NOT EXISTS idx_profiles_xp_streak ON public.profiles (xp DESC, streak DESC);
+
+-- Optimasi performa: mempercepat JOIN dan pencarian quest per user
+CREATE INDEX IF NOT EXISTS idx_quests_user_id ON public.quests (user_id);
