@@ -1,4 +1,4 @@
-CREATE TABLE public.profiles (
+CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   username VARCHAR(50) UNIQUE NOT NULL,
   email VARCHAR(100) UNIQUE NOT NULL,
@@ -10,7 +10,7 @@ CREATE TABLE public.profiles (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-CREATE TABLE public.quests (
+CREATE TABLE IF NOT EXISTS public.quests (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   title VARCHAR(150) NOT NULL,
@@ -19,12 +19,17 @@ CREATE TABLE public.quests (
   difficulty VARCHAR(20) DEFAULT 'Easy',
   xp_reward INT DEFAULT 20,
   is_daily BOOLEAN DEFAULT FALSE,
+  status VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending', 'in_progress', 'completed')),
   is_completed BOOLEAN DEFAULT FALSE,
   completed_at TIMESTAMP WITH TIME ZONE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-CREATE TABLE public.friendships (
+ALTER TABLE public.quests 
+ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'pending' 
+CHECK (status IN ('pending', 'in_progress', 'completed'));
+
+CREATE TABLE IF NOT EXISTS public.friendships (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   friend_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
@@ -45,7 +50,8 @@ BEGIN
     NEW.id,
     COALESCE(NEW.raw_user_meta_data->>'username', split_part(NEW.email, '@', 1)),
     NEW.email
-  );
+  )
+  ON CONFLICT (id) DO NOTHING;
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
@@ -55,8 +61,6 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
 
--- Optimasi performa: mempercepat leaderboard XP/streak di dashboard admin
 CREATE INDEX IF NOT EXISTS idx_profiles_xp_streak ON public.profiles (xp DESC, streak DESC);
-
--- Optimasi performa: mempercepat JOIN dan pencarian quest per user
 CREATE INDEX IF NOT EXISTS idx_quests_user_id ON public.quests (user_id);
+CREATE INDEX IF NOT EXISTS idx_quests_status_created ON public.quests (status, created_at);
