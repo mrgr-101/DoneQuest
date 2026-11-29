@@ -1,0 +1,52 @@
+{
+  "info": {
+    "name": "DoneQuest API - Base Collection",
+    "description": "Koleksi dasar endpoint Supabase Auth dan REST API untuk DoneQuest.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "https://oaqghbsptfwztgaawyps.supabase.co" },
+    { "key": "anon_key", "value": " " }
+  ],
+  "item": [
+    {
+      "name": "1. Auth - Login User Dummy",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "apikey", "value": "{{anon_key}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"alif@donequest.id\",\n  \"password\": \"DoneQuest123!\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/auth/v1/token?grant_type=password",
+          "host": ["{{base_url}}"],
+          "path": ["auth", "v1", "token"],
+          "query": [{ "key": "grant_type", "value": "password" }]
+        }
+      }
+    },
+    {
+      "name": "2. Profiles - Get All Leaderboard Profiles",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "apikey", "value": "{{anon_key}}" },
+          { "key": "Authorization", "value": "Bearer {{anon_key}}" }
+        ],
+        "url": {
+          "raw": "{{base_url}}/rest/v1/profiles?select=*&order=xp.desc",
+          "host": ["{{base_url}}"],
+          "path": ["rest", "v1", "profiles"],
+          "query": [
+            { "key": "select", "value": "*" },
+            { "key": "order", "value": "xp.desc" }
+          ]
+        }
+      }
+    }
+  ]
+}
