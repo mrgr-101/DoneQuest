@@ -53,6 +53,69 @@ LIMIT 5;
 
 -- BAGIAN 3: TREND (DAFFA)
 
+-- Judul: Tren Pembuatan dan Penyelesaian Quest (Oktober–Desember 2026)
+-- Pertanyaan: Berapa quest yang dibuat dan diselesaikan pada setiap bulan?
+WITH months AS (
+  SELECT generate_series(
+    DATE '2026-10-01',
+    DATE '2026-12-01',
+    INTERVAL '1 month'
+  )::DATE AS bulan
+),
+created_quests AS (
+  SELECT
+    DATE_TRUNC('month', created_at AT TIME ZONE 'Asia/Jakarta')::DATE AS bulan,
+    COUNT(id) AS quest_dibuat
+  FROM public.quests
+  WHERE created_at >= TIMESTAMPTZ '2026-10-01 00:00:00+07'
+    AND created_at < TIMESTAMPTZ '2027-01-01 00:00:00+07'
+  GROUP BY 1
+),
+completed_quests AS (
+  SELECT
+    DATE_TRUNC('month', COALESCE(completed_at, created_at) AT TIME ZONE 'Asia/Jakarta')::DATE AS bulan,
+    COUNT(id) AS quest_diselesaikan
+  FROM public.quests
+  WHERE (status = 'completed' OR is_completed = TRUE)
+    AND COALESCE(completed_at, created_at) >= TIMESTAMPTZ '2026-10-01 00:00:00+07'
+    AND COALESCE(completed_at, created_at) < TIMESTAMPTZ '2027-01-01 00:00:00+07'
+  GROUP BY 1
+)
+SELECT
+  TO_CHAR(months.bulan, 'YYYY-MM') AS periode,
+  COALESCE(created_quests.quest_dibuat, 0) AS quest_dibuat,
+  COALESCE(completed_quests.quest_diselesaikan, 0) AS quest_diselesaikan
+FROM months
+LEFT JOIN created_quests USING (bulan)
+LEFT JOIN completed_quests USING (bulan)
+ORDER BY months.bulan;
+
+-- Judul: Tren Pertumbuhan Pengguna Baru (Oktober–Desember 2026)
+-- Pertanyaan: Berapa pengguna baru yang mendaftar setiap bulan dan berapa total pengguna kumulatif?
+WITH months AS (
+  SELECT generate_series(
+    DATE '2026-10-01',
+    DATE '2026-12-01',
+    INTERVAL '1 month'
+  )::DATE AS bulan
+),
+monthly_users AS (
+  SELECT
+    DATE_TRUNC('month', created_at AT TIME ZONE 'Asia/Jakarta')::DATE AS bulan,
+    COUNT(id) AS pengguna_baru
+  FROM public.profiles
+  WHERE created_at >= TIMESTAMPTZ '2026-10-01 00:00:00+07'
+    AND created_at < TIMESTAMPTZ '2027-01-01 00:00:00+07'
+  GROUP BY 1
+)
+SELECT
+  TO_CHAR(months.bulan, 'YYYY-MM') AS periode,
+  COALESCE(monthly_users.pengguna_baru, 0) AS pengguna_baru,
+  SUM(COALESCE(monthly_users.pengguna_baru, 0)) OVER (ORDER BY months.bulan) AS total_kumulatif
+FROM months
+LEFT JOIN monthly_users USING (bulan)
+ORDER BY months.bulan;
+
 -- BAGIAN 4: CATEGORY (ANGGOTA 3)
 
 -- BAGIAN 5: STATUS OPERASIONAL (RANDA)

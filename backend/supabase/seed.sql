@@ -8,7 +8,7 @@ INSERT INTO auth.users (
 VALUES
   ('00000000-0000-0000-0000-000000000000', '11111111-1111-1111-1111-111111111101', 'authenticated', 'authenticated', 'alif@donequest.id', crypt('DoneQuest123!', gen_salt('bf')), NOW(), '{"provider":"email","providers":["email"]}', '{"username":"alif_rafi"}', '2026-10-01 08:00:00+07', NOW()),
   ('00000000-0000-0000-0000-000000000000', '11111111-1111-1111-1111-111111111102', 'authenticated', 'authenticated', 'frederico@donequest.id', crypt('DoneQuest123!', gen_salt('bf')), NOW(), '{"provider":"email","providers":["email"]}', '{"username":"frederico_ms"}', '2026-10-02 09:15:00+07', NOW()),
-  ('00000000-0000-0000-0000-000000000000', '11111111-1111-1111-1111-111111111103', 'authenticated', 'authenticated', 'daffa@donequest.id', crypt('DoneQuest123!', gen_salt('bf')), NOW(), '{"provider":"email","providers":["email"]}', '{"username":"daffa_reika"}', '2026-10-03 10:30:00+07', NOW()),
+  ('00000000-0000-0000-0000-000000000000', '11111111-1111-1111-1111-111111111103', 'authenticated', 'authenticated', 'daffa@donequest.id', crypt('DoneQuest123!', gen_salt('bf')), NOW(), '{"provider":"email","providers":["email"]}', '{"username":"user 123"}', '2026-10-03 10:30:00+07', NOW()),
   ('00000000-0000-0000-0000-000000000000', '11111111-1111-1111-1111-111111111104', 'authenticated', 'authenticated', 'randa@donequest.id', crypt('DoneQuest123!', gen_salt('bf')), NOW(), '{"provider":"email","providers":["email"]}', '{"username":"randa_sembiring"}', '2026-10-05 11:00:00+07', NOW()),
   ('00000000-0000-0000-0000-000000000000', '11111111-1111-1111-1111-111111111105', 'authenticated', 'authenticated', 'raffi@donequest.id', crypt('DoneQuest123!', gen_salt('bf')), NOW(), '{"provider":"email","providers":["email"]}', '{"username":"raffi_ghifari"}', '2026-10-06 14:20:00+07', NOW()),
   ('00000000-0000-0000-0000-000000000000', '11111111-1111-1111-1111-111111111106', 'authenticated', 'authenticated', 'nadia@donequest.id', crypt('DoneQuest123!', gen_salt('bf')), NOW(), '{"provider":"email","providers":["email"]}', '{"username":"nadia_putri"}', '2026-10-10 08:45:00+07', NOW()),
@@ -18,11 +18,15 @@ VALUES
   ('00000000-0000-0000-0000-000000000000', '11111111-1111-1111-1111-111111111110', 'authenticated', 'authenticated', 'clarissa@donequest.id', crypt('DoneQuest123!', gen_salt('bf')), NOW(), '{"provider":"email","providers":["email"]}', '{"username":"clarissa_lim"}', '2026-11-12 17:30:00+07', NOW())
 ON CONFLICT (id) DO NOTHING;
 
+UPDATE auth.users
+SET raw_user_meta_data = COALESCE(raw_user_meta_data, '{}'::JSONB) || '{"username":"user 123"}'::JSONB
+WHERE id = '11111111-1111-1111-1111-111111111103';
+
 -- Master Data Profiles (Alif)
 INSERT INTO public.profiles (id, username, email, xp, level, streak, created_at) VALUES
   ('11111111-1111-1111-1111-111111111101', 'alif_rafi', 'alif@donequest.id', 1450, 15, 14, '2026-10-01 08:00:00+07'),
   ('11111111-1111-1111-1111-111111111102', 'frederico_ms', 'frederico@donequest.id', 1280, 13, 11, '2026-10-02 09:15:00+07'),
-  ('11111111-1111-1111-1111-111111111103', 'daffa_reika', 'daffa@donequest.id', 1120, 12, 9, '2026-10-03 10:30:00+07'),
+  ('11111111-1111-1111-1111-111111111103', 'user 123', 'daffa@donequest.id', 1120, 12, 9, '2026-10-03 10:30:00+07'),
   ('11111111-1111-1111-1111-111111111104', 'randa_sembiring', 'randa@donequest.id', 980, 10, 7, '2026-10-05 11:00:00+07'),
   ('11111111-1111-1111-1111-111111111105', 'raffi_ghifari', 'raffi@donequest.id', 890, 9, 6, '2026-10-06 14:20:00+07'),
   ('11111111-1111-1111-1111-111111111106', 'nadia_putri', 'nadia@donequest.id', 760, 8, 5, '2026-10-10 08:45:00+07'),
@@ -31,6 +35,7 @@ INSERT INTO public.profiles (id, username, email, xp, level, streak, created_at)
   ('11111111-1111-1111-1111-111111111109', 'budi_santoso', 'budi@donequest.id', 320, 4, 2, '2026-11-01 09:00:00+07'),
   ('11111111-1111-1111-1111-111111111110', 'clarissa_lim', 'clarissa@donequest.id', 150, 2, 1, '2026-11-12 17:30:00+07')
 ON CONFLICT (id) DO UPDATE SET
+  username = EXCLUDED.username,
   xp = EXCLUDED.xp,
   level = EXCLUDED.level,
   streak = EXCLUDED.streak,
@@ -61,6 +66,25 @@ INSERT INTO public.quests (user_id, title, description, category, difficulty, xp
   ('11111111-1111-1111-1111-111111111106', 'Detox Media Sosial 2 Jam', 'Fokus belajar tanpa membuka media sosial', 'Produktivitas', 'Hard', 100, FALSE, 'pending', FALSE, NULL, '2026-12-19 14:00:00+07');
 
 -- Data Dummy Daffa (Oktober 2026)
+INSERT INTO public.quests (
+  id, user_id, title, description, category, difficulty, xp_reward,
+  is_daily, status, is_completed, completed_at, created_at
+) VALUES
+  ('21111111-1111-1111-1111-111111111001', '11111111-1111-1111-1111-111111111103', 'Baca Materi Pemrograman Web', 'Membaca satu bab materi React dan membuat catatan.', 'Belajar', 'Medium', 50, FALSE, 'completed', TRUE, '2026-10-03 20:30:00+07', '2026-10-03 18:00:00+07'),
+  ('21111111-1111-1111-1111-111111111002', '11111111-1111-1111-1111-111111111103', 'Olahraga Pagi', 'Jogging ringan selama 20 menit.', 'Kesehatan', 'Easy', 20, TRUE, 'completed', TRUE, '2026-10-04 07:10:00+07', '2026-10-04 06:30:00+07'),
+  ('21111111-1111-1111-1111-111111111003', '11111111-1111-1111-1111-111111111104', 'Rapikan Meja Belajar', 'Merapikan meja dan menyusun buku kuliah.', 'Produktivitas', 'Easy', 20, FALSE, 'pending', FALSE, NULL, '2026-10-05 09:00:00+07'),
+  ('21111111-1111-1111-1111-111111111004', '11111111-1111-1111-1111-111111111105', 'Latihan SQL Dasar', 'Menyelesaikan latihan query SELECT dan JOIN.', 'Belajar', 'Medium', 50, FALSE, 'completed', TRUE, '2026-10-06 21:00:00+07', '2026-10-06 19:00:00+07'),
+  ('21111111-1111-1111-1111-111111111005', '11111111-1111-1111-1111-111111111103', 'Minum Air yang Cukup', 'Memenuhi target minum air putih hari ini.', 'Kesehatan', 'Easy', 20, TRUE, 'completed', TRUE, '2026-10-08 21:00:00+07', '2026-10-08 08:00:00+07'),
+  ('21111111-1111-1111-1111-111111111006', '11111111-1111-1111-1111-111111111102', 'Belajar Bahasa Inggris', 'Berlatih listening menggunakan podcast selama 30 menit.', 'Belajar', 'Medium', 50, FALSE, 'completed', TRUE, '2026-10-09 20:15:00+07', '2026-10-09 18:30:00+07'),
+  ('21111111-1111-1111-1111-111111111007', '11111111-1111-1111-1111-111111111108', 'Persiapan Presentasi', 'Menyusun poin utama untuk presentasi kelompok.', 'Belajar', 'Hard', 100, FALSE, 'pending', FALSE, NULL, '2026-10-11 13:00:00+07'),
+  ('21111111-1111-1111-1111-111111111008', '11111111-1111-1111-1111-111111111103', 'Selesaikan Komponen Dashboard', 'Mengerjakan komponen ringkasan statistik.', 'Produktivitas', 'Hard', 100, FALSE, 'in_progress', FALSE, NULL, '2026-10-12 10:00:00+07'),
+  ('21111111-1111-1111-1111-111111111009', '11111111-1111-1111-1111-111111111101', 'Baca Buku 15 Halaman', 'Membaca buku sebelum tidur malam.', 'Belajar', 'Easy', 20, FALSE, 'completed', TRUE, '2026-10-14 21:30:00+07', '2026-10-14 20:00:00+07'),
+  ('21111111-1111-1111-1111-111111111010', '11111111-1111-1111-1111-111111111103', 'Review Catatan Kuliah', 'Mengulang materi kuliah dan merapikan catatan.', 'Belajar', 'Medium', 50, FALSE, 'completed', TRUE, '2026-10-16 19:45:00+07', '2026-10-16 18:00:00+07'),
+  ('21111111-1111-1111-1111-111111111011', '11111111-1111-1111-1111-111111111106', 'Jalan Kaki Sore', 'Berjalan santai di sekitar rumah selama 25 menit.', 'Kesehatan', 'Easy', 20, TRUE, 'completed', TRUE, '2026-10-18 17:30:00+07', '2026-10-18 16:45:00+07'),
+  ('21111111-1111-1111-1111-111111111012', '11111111-1111-1111-1111-111111111103', 'Belajar Query PostgreSQL', 'Mempelajari agregasi dan fungsi tanggal PostgreSQL.', 'Belajar', 'Medium', 50, FALSE, 'pending', FALSE, NULL, '2026-10-22 15:00:00+07'),
+  ('21111111-1111-1111-1111-111111111013', '11111111-1111-1111-1111-111111111107', 'Bersihkan Kamar', 'Menyapu dan merapikan kamar pada akhir pekan.', 'Produktivitas', 'Easy', 20, FALSE, 'completed', TRUE, '2026-10-25 11:00:00+07', '2026-10-25 09:30:00+07'),
+  ('21111111-1111-1111-1111-111111111014', '11111111-1111-1111-1111-111111111103', 'Rencanakan Target Mingguan', 'Menyusun target belajar dan kebiasaan untuk minggu depan.', 'Produktivitas', 'Medium', 50, FALSE, 'completed', TRUE, '2026-10-29 20:00:00+07', '2026-10-29 18:30:00+07')
+ON CONFLICT (id) DO NOTHING;
 
 -- Data Dummy Anggota 3 (November 2026)
 
