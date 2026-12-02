@@ -35,8 +35,8 @@ export default function Friends() {
   const loadData = useCallback(async (uid) => {
     const { data: rows, error } = await supabase
       .from('friendships')
-      .select('id, requester_id, addressee_id, status')
-      .or(`requester_id.eq.${uid},addressee_id.eq.${uid}`)
+      .select('id, user_id, friend_id, status')
+      .or(`user_id.eq.${uid},friend_id.eq.${uid}`)
 
     if (error) {
       setLoadError('Gagal memuat data teman.')
@@ -44,7 +44,7 @@ export default function Friends() {
     }
 
     const otherIds = [
-      ...new Set(rows.map((r) => (r.requester_id === uid ? r.addressee_id : r.requester_id))),
+      ...new Set(rows.map((r) => (r.user_id === uid ? r.friend_id : r.user_id))),
     ]
 
     let map = {}
@@ -96,7 +96,7 @@ export default function Friends() {
       relations
         .filter((r) => r.status === 'accepted')
         .map((r) => {
-          const otherId = r.requester_id === userId ? r.addressee_id : r.requester_id
+          const otherId = r.user_id === userId ? r.friend_id : r.user_id
           return { friendshipId: r.id, ...profiles[otherId] }
         })
         .filter((t) => t.username),
@@ -106,8 +106,8 @@ export default function Friends() {
   const permintaan = useMemo(
     () =>
       relations
-        .filter((r) => r.status === 'pending' && r.addressee_id === userId)
-        .map((r) => ({ friendshipId: r.id, ...profiles[r.requester_id] }))
+        .filter((r) => r.status === 'pending' && r.friend_id === userId)
+        .map((r) => ({ friendshipId: r.id, ...profiles[r.user_id] }))
         .filter((p) => p.username),
     [relations, profiles, userId],
   )
@@ -181,13 +181,13 @@ export default function Friends() {
       }
 
       const existing = relations.find(
-        (r) => r.requester_id === target.id || r.addressee_id === target.id,
+        (r) => r.user_id === target.id || r.friend_id === target.id,
       )
       if (existing) {
         let text = `@${target.username} sudah ada di daftar temanmu.`
         if (existing.status === 'pending') {
           text =
-            existing.requester_id === userId
+            existing.user_id === userId
               ? `Permintaan ke @${target.username} sudah dikirim sebelumnya.`
               : `@${target.username} sudah mengirim permintaan ke kamu. Cek daftar permintaan.`
         }
@@ -197,7 +197,7 @@ export default function Friends() {
 
       const { error: insertError } = await supabase
         .from('friendships')
-        .insert({ requester_id: userId, addressee_id: target.id, status: 'pending' })
+        .insert({ user_id: userId, friend_id: target.id, status: 'pending' })
 
       if (insertError) throw insertError
 
