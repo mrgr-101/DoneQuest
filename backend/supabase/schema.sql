@@ -2,7 +2,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   username VARCHAR(50) UNIQUE NOT NULL,
   email VARCHAR(100) UNIQUE NOT NULL,
-  avatar_url TEXT DEFAULT 'https://api.dicebear.com/7.x/avataaars/svg?seed=DoneQuest',
+  avatar_url TEXT,
   xp INT DEFAULT 0,
   level INT DEFAULT 1,
   streak INT DEFAULT 0,
@@ -107,3 +107,35 @@ CREATE TRIGGER trg_cap_custom_quest_xp
 CREATE INDEX IF NOT EXISTS idx_profiles_xp_streak ON public.profiles (xp DESC, streak DESC);
 CREATE INDEX IF NOT EXISTS idx_quests_user_id ON public.quests (user_id);
 CREATE INDEX IF NOT EXISTS idx_quests_status_created ON public.quests (status, created_at);
+
+UPDATE auth.users
+SET
+  confirmation_token = COALESCE(confirmation_token, ''),
+  recovery_token = COALESCE(recovery_token, ''),
+  email_change_token_new = COALESCE(email_change_token_new, ''),
+  email_change = COALESCE(email_change, ''),
+  email_change_token_current = COALESCE(email_change_token_current, ''),
+  reauthentication_token = COALESCE(reauthentication_token, '')
+WHERE email IS NOT NULL;
+
+INSERT INTO auth.identities (
+  id,
+  user_id,
+  identity_data,
+  provider,
+  provider_id,
+  last_sign_in_at,
+  created_at,
+  updated_at
+)
+SELECT
+  gen_random_uuid(),
+  id,
+  jsonb_build_object('sub', id::text, 'email', email),
+  'email',
+  id::text,
+  NOW(),
+  NOW(),
+  NOW()
+FROM auth.users
+WHERE id NOT IN (SELECT user_id FROM auth.identities);
