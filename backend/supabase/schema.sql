@@ -43,18 +43,32 @@ ALTER TABLE public.quests DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.friendships DISABLE ROW LEVEL SECURITY;
 
 CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  requested_username TEXT;
 BEGIN
+  requested_username := BTRIM(COALESCE(NEW.raw_user_meta_data->>'username', split_part(NEW.email, '@', 1)));
+
+  IF requested_username = '' THEN
+    requested_username := split_part(NEW.email, '@', 1);
+  END IF;
+
   INSERT INTO public.profiles (id, username, email)
-  VALUES (
-    NEW.id,
-    COALESCE(NEW.raw_user_meta_data->>'username', split_part(NEW.email, '@', 1)),
-    NEW.email
-  )
-  ON CONFLICT (id) DO NOTHING;
+  VALUES (NEW.id, requested_username, NEW.email)
+  ON CONFLICT (id) DO UPDATE
+  SET username = EXCLUDED.username,
+      email = EXCLUDED.email;
+
   RETURN NEW;
+EXCEPTION
+  WHEN unique_violation THEN
+    RAISE EXCEPTION 'USERNAME_ALREADY_USED';
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
@@ -62,80 +76,142 @@ CREATE TRIGGER on_auth_user_created
   FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
 
 CREATE OR REPLACE FUNCTION public.enforce_daily_custom_quest_xp_cap()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
 DECLARE
   earned_today INT;
   remaining_xp INT;
-  daily_cap INT := 150;
+  daily_cap CONSTANT INT := 150;
+  is_new_completion BOOLEAN;
 BEGIN
-  IF NEW.is_daily = FALSE
-     AND (NEW.status = 'completed' OR NEW.is_completed = TRUE)
-     AND (OLD.status IS DISTINCT FROM 'completed' AND OLD.is_completed IS DISTINCT FROM TRUE) THEN
+  IF NEW.user_id IS NULL THEN
+    RAISE EXCEPTION 'QUEST_USER_REQUIRED';
+  END IF;
 
+  PERFORM 1 FROM public.profiles WHERE id = NEW.user_id FOR UPDATE;
+
+  is_new_completion :=
+    NEW.is_daily = FALSE
+    AND (NEW.status = 'completed' OR NEW.is_completed = TRUE)
+    AND (
+      TG_OP = 'INSERT'
+      OR (OLD.status IS DISTINCT FROM 'completed' AND OLD.is_completed IS DISTINCT FROM TRUE)
+    );
+
+  IF is_new_completion THEN
     NEW.status := 'completed';
     NEW.is_completed := TRUE;
+
     IF NEW.completed_at IS NULL THEN
       NEW.completed_at := NOW();
     END IF;
 
-    SELECT COALESCE(SUM(xp_reward), 0)
-    INTO earned_today
-    FROM public.quests
-    WHERE user_id = NEW.user_id
-      AND is_daily = FALSE
-      AND (status = 'completed' OR is_completed = TRUE)
-      AND DATE(completed_at AT TIME ZONE 'Asia/Jakarta') = DATE(NOW() AT TIME ZONE 'Asia/Jakarta')
-      AND id <> NEW.id;
+    IF DATE(NEW.completed_at AT TIME ZONE 'Asia/Jakarta') =
+       DATE(NOW() AT TIME ZONE 'Asia/Jakarta') THEN
+      SELECT COALESCE(SUM(q.xp_reward), 0)
+      INTO earned_today
+      FROM public.quests q
+      WHERE q.user_id = NEW.user_id
+        AND q.is_daily = FALSE
+        AND (q.status = 'completed' OR q.is_completed = TRUE)
+        AND DATE(q.completed_at AT TIME ZONE 'Asia/Jakarta') =
+            DATE(NOW() AT TIME ZONE 'Asia/Jakarta')
+        AND (TG_OP = 'INSERT' OR q.id <> OLD.id);
 
-    remaining_xp := GREATEST(0, daily_cap - earned_today);
-
-    IF NEW.xp_reward > remaining_xp THEN
-      NEW.xp_reward := remaining_xp;
+      remaining_xp := GREATEST(0, daily_cap - earned_today);
+      NEW.xp_reward := LEAST(GREATEST(NEW.xp_reward, 0), remaining_xp);
     END IF;
   END IF;
 
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
-DROP TRIGGER IF EXISTS trg_cap_custom_quest_xp ON public.quests;
-CREATE TRIGGER trg_cap_custom_quest_xp
+DROP TRIGGER IF EXISTS trg_cap_custom_quest_xp_insert ON public.quests;
+CREATE TRIGGER trg_cap_custom_quest_xp_insert
+  BEFORE INSERT ON public.quests
+  FOR EACH ROW
+  EXECUTE PROCEDURE public.enforce_daily_custom_quest_xp_cap();
+
+DROP TRIGGER IF EXISTS trg_cap_custom_quest_xp_update ON public.quests;
+CREATE TRIGGER trg_cap_custom_quest_xp_update
   BEFORE UPDATE ON public.quests
   FOR EACH ROW
   EXECUTE PROCEDURE public.enforce_daily_custom_quest_xp_cap();
 
+CREATE OR REPLACE FUNCTION public.award_completed_quest()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  became_completed BOOLEAN;
+  stopped_completed BOOLEAN;
+  today DATE := (NOW() AT TIME ZONE 'Asia/Jakarta')::DATE;
+BEGIN
+  became_completed :=
+    (NEW.status = 'completed' OR NEW.is_completed = TRUE)
+    AND (
+      (
+        TG_OP = 'UPDATE'
+        AND (OLD.status IS DISTINCT FROM 'completed' AND OLD.is_completed IS DISTINCT FROM TRUE)
+      )
+      OR (
+        TG_OP = 'INSERT'
+        AND NEW.completed_at IS NOT NULL
+        AND DATE(NEW.completed_at AT TIME ZONE 'Asia/Jakarta') =
+            DATE(NOW() AT TIME ZONE 'Asia/Jakarta')
+      )
+    );
+
+  stopped_completed :=
+    TG_OP = 'UPDATE'
+    AND (OLD.status = 'completed' OR OLD.is_completed = TRUE)
+    AND OLD.completed_at IS NOT NULL
+    AND DATE(OLD.completed_at AT TIME ZONE 'Asia/Jakarta') =
+        DATE(NOW() AT TIME ZONE 'Asia/Jakarta')
+    AND (NEW.status IS DISTINCT FROM 'completed' AND NEW.is_completed IS DISTINCT FROM TRUE);
+
+  IF became_completed THEN
+    PERFORM set_config('donequest.awarding_xp', 'true', true);
+    UPDATE public.profiles
+    SET xp = GREATEST(0, COALESCE(xp, 0) + GREATEST(NEW.xp_reward, 0)),
+        level = FLOOR(GREATEST(0, COALESCE(xp, 0) + GREATEST(NEW.xp_reward, 0)) / 100.0)::INT + 1,
+        streak = CASE
+          WHEN last_active_date = today THEN streak
+          WHEN last_active_date = today - 1 THEN COALESCE(streak, 0) + 1
+          ELSE 1
+        END,
+        last_active_date = today
+    WHERE id = NEW.user_id;
+  ELSIF stopped_completed THEN
+    PERFORM set_config('donequest.awarding_xp', 'true', true);
+    UPDATE public.profiles
+    SET xp = GREATEST(0, COALESCE(xp, 0) - GREATEST(OLD.xp_reward, 0)),
+        level = FLOOR(GREATEST(0, COALESCE(xp, 0) - GREATEST(OLD.xp_reward, 0)) / 100.0)::INT + 1
+    WHERE id = OLD.user_id;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_award_completed_quest_insert ON public.quests;
+CREATE TRIGGER trg_award_completed_quest_insert
+  AFTER INSERT ON public.quests
+  FOR EACH ROW
+  EXECUTE PROCEDURE public.award_completed_quest();
+
+DROP TRIGGER IF EXISTS trg_award_completed_quest_update ON public.quests;
+CREATE TRIGGER trg_award_completed_quest_update
+  AFTER UPDATE ON public.quests
+  FOR EACH ROW
+  EXECUTE PROCEDURE public.award_completed_quest();
+
 CREATE INDEX IF NOT EXISTS idx_profiles_xp_streak ON public.profiles (xp DESC, streak DESC);
 CREATE INDEX IF NOT EXISTS idx_quests_user_id ON public.quests (user_id);
 CREATE INDEX IF NOT EXISTS idx_quests_status_created ON public.quests (status, created_at);
-
-UPDATE auth.users
-SET
-  confirmation_token = COALESCE(confirmation_token, ''),
-  recovery_token = COALESCE(recovery_token, ''),
-  email_change_token_new = COALESCE(email_change_token_new, ''),
-  email_change = COALESCE(email_change, ''),
-  email_change_token_current = COALESCE(email_change_token_current, ''),
-  reauthentication_token = COALESCE(reauthentication_token, '')
-WHERE email IS NOT NULL;
-
-INSERT INTO auth.identities (
-  id,
-  user_id,
-  identity_data,
-  provider,
-  provider_id,
-  last_sign_in_at,
-  created_at,
-  updated_at
-)
-SELECT
-  gen_random_uuid(),
-  id,
-  jsonb_build_object('sub', id::text, 'email', email),
-  'email',
-  id::text,
-  NOW(),
-  NOW(),
-  NOW()
-FROM auth.users
-WHERE id NOT IN (SELECT user_id FROM auth.identities);
