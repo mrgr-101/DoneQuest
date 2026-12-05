@@ -50,9 +50,7 @@ export default function Friends() {
     let map = {}
     if (otherIds.length > 0) {
       const { data: profs, error: profError } = await supabase
-        .from('profiles')
-        .select('id, username, level, xp, streak')
-        .in('id', otherIds)
+        .rpc('get_public_profiles', { profile_ids: otherIds })
 
       if (profError) {
         setLoadError('Gagal memuat profil teman.')
@@ -162,13 +160,11 @@ export default function Friends() {
 
     setSending(true)
     try {
-      const { data: target, error } = await supabase
-        .from('profiles')
-        .select('id, username')
-        .eq('username', nama)
-        .maybeSingle()
+      const { data: targetRows, error } = await supabase
+        .rpc('find_profile_by_username', { p_username: nama })
 
       if (error) throw error
+      const target = targetRows?.[0]
 
       if (!target) {
         setPesan({ type: 'error', text: `Username @${nama} tidak ditemukan.` })
@@ -257,10 +253,7 @@ export default function Friends() {
                       </div>
                       <div className="text-right shrink-0">
                         <p className="font-bold text-sm text-amber-500">{formatXp(t.xp)}</p>
-                        <div className="mt-1 flex items-center justify-end gap-3 text-xs">
-                          <a href="#" className="text-amber-500 hover:underline">
-                            Profil
-                          </a>
+                        <div className="mt-1 flex items-center justify-end text-xs">
                           <button
                             type="button"
                             onClick={() => hapus(t)}

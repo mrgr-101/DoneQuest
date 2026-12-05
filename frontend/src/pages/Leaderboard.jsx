@@ -19,8 +19,6 @@ const TABS = [
   { key: 'friends', label: 'Teman' },
 ]
 
-const PROFILE_COLUMNS = 'id, username, level, xp'
-
 export default function Leaderboard() {
   const [mode, setMode] = useState('global')
   const [userId, setUserId] = useState(null)
@@ -45,11 +43,7 @@ export default function Leaderboard() {
       const uid = user?.id ?? null
 
       const { data: top, error: topError } = await supabase
-        .from('profiles')
-        .select(PROFILE_COLUMNS)
-        .order('xp', { ascending: false })
-        .order('username', { ascending: true })
-        .limit(50)
+        .rpc('get_global_profiles', { p_limit: 50 })
 
       if (!active) return
       if (topError) {
@@ -61,28 +55,8 @@ export default function Leaderboard() {
       setGlobalRows(top)
 
       if (uid) {
-        const { data: relations, error: relError } = await supabase
-          .from('friendships')
-          .select('user_id, friend_id')
-          .eq('status', 'accepted')
-          .or(`user_id.eq.${uid},friend_id.eq.${uid}`)
-
-        if (!active) return
-        if (relError) {
-          fail()
-          return
-        }
-
-        const ids = [
-          ...new Set([uid, ...relations.map((r) => (r.user_id === uid ? r.friend_id : r.user_id))]),
-        ]
-
         const { data: mine, error: mineError } = await supabase
-          .from('profiles')
-          .select(PROFILE_COLUMNS)
-          .in('id', ids)
-          .order('xp', { ascending: false })
-          .order('username', { ascending: true })
+          .rpc('get_friend_profiles', { p_user_id: uid })
 
         if (!active) return
         if (mineError) {
