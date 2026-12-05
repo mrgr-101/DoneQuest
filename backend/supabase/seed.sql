@@ -138,3 +138,36 @@ VALUES
 );
 
 -- Data Dummy Randa (Lintas Okt-Des 2026 & Friendships)
+-- 14 Data Dummy Quests Lintas Bulan (Oktober - Desember 2026) - Randa
+INSERT INTO public.quests (
+  id, user_id, title, description, category, difficulty, xp_reward,
+  is_daily, status, is_completed, created_at, completed_at
+) VALUES
+  -- Oktober 2026 (4 baris)
+  ('31111111-1111-1111-1111-111111111001', '11111111-1111-1111-1111-111111111104', 'Setup Lingkungan Kerja Awal', 'Menyiapkan editor dan folder proyek di laptop', 'Produktivitas', 'Easy', 20, FALSE, 'completed', TRUE, '2026-10-07 09:00:00+07', '2026-10-07 10:30:00+07'),
+  ('31111111-1111-1111-1111-111111111002', '11111111-1111-1111-1111-111111111104', 'Membaca Dokumentasi Relasi Tabel', 'Mempelajari relasi antar tabel di skema basis data', 'Belajar', 'Medium', 50, FALSE, 'completed', TRUE, '2026-10-12 14:00:00+07', '2026-10-12 16:00:00+07'),
+  ('31111111-1111-1111-1111-111111111003', '11111111-1111-1111-1111-111111111106', 'Peregangan Tubuh di Sela Belajar', 'Peregangan ringan selama 15 menit setelah duduk lama', 'Kesehatan', 'Easy', 20, TRUE, 'completed', TRUE, '2026-10-19 15:00:00+07', '2026-10-19 15:20:00+07'),
+  ('31111111-1111-1111-1111-111111111004', '11111111-1111-1111-1111-111111111107', 'Cek Checklist Tugas Mingguan', 'Menyusun daftar prioritas tugas akhir bulan', 'Produktivitas', 'Easy', 20, FALSE, 'pending', FALSE, '2026-10-27 11:00:00+07', NULL),
+
+  -- November 2026 (5 baris - termasuk quest macet > 3 hari)
+  ('31111111-1111-1111-1111-111111111005', '11111111-1111-1111-1111-111111111104', 'Uji Coba Endpoint GET & POST', 'Menguji respons endpoint dasar pada lingkungan pengujian', 'Belajar', 'Medium', 50, FALSE, 'completed', TRUE, '2026-11-04 10:00:00+07', '2026-11-04 12:15:00+07'),
+  ('31111111-1111-1111-1111-111111111006', '11111111-1111-1111-1111-111111111104', 'Audit Aturan Akses Tabel', 'Meninjau kebutuhan pembatasan akses data pengguna', 'Belajar', 'Hard', 100, FALSE, 'in_progress', FALSE, '2026-11-10 09:00:00+07', NULL),
+  ('31111111-1111-1111-1111-111111111007', '11111111-1111-1111-1111-111111111108', 'Jalan Santai Pagi 20 Menit', 'Berjalan kaki santai di sekitar area rumah', 'Kesehatan', 'Easy', 20, TRUE, 'completed', TRUE, '2026-11-15 07:00:00+07', '2026-11-15 07:25:00+07'),
+  ('31111111-1111-1111-1111-111111111008', '11111111-1111-1111-1111-111111111109', 'Evaluasi Catatan Praktikum', 'Merapikan ringkasan materi praktikum minggu ini', 'Belajar', 'Medium', 50, FALSE, 'pending', FALSE, '2026-11-21 16:00:00+07', NULL),
+  ('31111111-1111-1111-1111-111111111009', '11111111-1111-1111-1111-111111111110', 'Tidur Cukup 7 Jam', 'Menjaga waktu istirahat malam agar tetap bugar', 'Kesehatan', 'Easy', 20, TRUE, 'completed', TRUE, '2026-11-26 22:00:00+07', '2026-11-27 06:00:00+07'),
+
+  -- Desember 2026 (5 baris - termasuk quest macet > 3 hari menjelang 5 Des 2026)
+  ('31111111-1111-1111-1111-111111111010', '11111111-1111-1111-1111-111111111104', 'Verifikasi Alur Login ke Dashboard', 'Menguji alur masuk pengguna hingga halaman utama', 'Produktivitas', 'Medium', 50, FALSE, 'completed', TRUE, '2026-12-01 09:30:00+07', '2026-12-01 11:00:00+07'),
+  ('31111111-1111-1111-1111-111111111011', '11111111-1111-1111-1111-111111111104', 'Pengecekan Quest Berjalan Lama', 'Menelusuri quest yang belum selesai melewati batas hari', 'Produktivitas', 'Medium', 50, FALSE, 'in_progress', FALSE, '2026-12-01 13:00:00+07', NULL),
+  ('31111111-1111-1111-1111-111111111012', '11111111-1111-1111-1111-111111111106', 'Minum Air Putih Teratur', 'Memenuhi kebutuhan cairan harian saat beraktivitas', 'Kesehatan', 'Easy', 20, TRUE, 'completed', TRUE, '2026-12-02 08:00:00+07', '2026-12-02 20:00:00+07'),
+  ('31111111-1111-1111-1111-111111111013', '11111111-1111-1111-1111-111111111107', 'Latihan Soal Basis Data', 'Mengerjakan latihan query dan analisis skema', 'Belajar', 'Hard', 100, FALSE, 'in_progress', FALSE, '2026-12-03 15:00:00+07', NULL),
+  ('31111111-1111-1111-1111-111111111014', '11111111-1111-1111-1111-111111111109', 'Persiapan Agenda Kegiatan Kampus', 'Menyiapkan perlengkapan sebelum menghadiri acara kampus', 'Produktivitas', 'Easy', 20, FALSE, 'pending', FALSE, '2026-12-04 17:00:00+07', NULL)
+ON CONFLICT (id) DO NOTHING;
+
+-- Data Dummy Friendships Tambahan - Randa
+INSERT INTO public.friendships (user_id, friend_id, status) VALUES
+  ('11111111-1111-1111-1111-111111111104', '11111111-1111-1111-1111-111111111105', 'accepted'),
+  ('11111111-1111-1111-1111-111111111104', '11111111-1111-1111-1111-111111111106', 'accepted'),
+  ('11111111-1111-1111-1111-111111111107', '11111111-1111-1111-1111-111111111104', 'pending'),
+  ('11111111-1111-1111-1111-111111111108', '11111111-1111-1111-1111-111111111109', 'accepted')
+ON CONFLICT (user_id, friend_id) DO NOTHING;
