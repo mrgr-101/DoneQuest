@@ -86,6 +86,55 @@ INSERT INTO public.quests (
   ('21111111-1111-1111-1111-111111111014', '11111111-1111-1111-1111-111111111103', 'Rencanakan Target Mingguan', 'Menyusun target belajar dan kebiasaan untuk minggu depan.', 'Produktivitas', 'Medium', 50, FALSE, 'completed', TRUE, '2026-10-29 20:00:00+07', '2026-10-29 18:30:00+07')
 ON CONFLICT (id) DO NOTHING;
 
--- Data Dummy Anggota 3 (November 2026)
+-- Data Dummy Raffi (November 2026)
+INSERT INTO public.quests (
+    id, user_id, title, description,
+    category, difficulty, xp_reward,
+    is_daily, status, is_completed,
+    created_at, completed_at
+)
+VALUES
+(
+    gen_random_uuid(),
+    '11111111-1111-1111-1111-111111111105',
+    'Morning Workout',
+    'Olahraga pagi 15 menit',
+    'Kesehatan',
+    'Easy',
+    20,
+    TRUE,
+    'completed',
+    TRUE,
+    '2026-11-01 07:00:00+07',
+    '2026-11-01 07:30:00+07'
+),
+(
+    gen_random_uuid(),
+    '11111111-1111-1111-1111-111111111105',
+    'Read 10 Pages',
+    'Membaca buku 10 halaman',
+    'Belajar',
+    'Easy',
+    15,
+    TRUE,
+    'completed',
+    TRUE,
+    '2026-11-02 08:00:00+07',
+    '2026-11-02 09:00:00+07'
+),
+(
+    gen_random_uuid(),
+    '11111111-1111-1111-1111-111111111105',
+    'Finish Daily Tasks',
+    'Menyelesaikan tiga tugas prioritas hari ini',
+    'Produktivitas',
+    'Medium',
+    30,
+    FALSE,
+    'completed',
+    TRUE,
+    '2026-11-03 09:00:00+07',
+    '2026-11-03 11:00:00+07'
+);
 
 -- Data Dummy Randa (Lintas Okt-Des 2026 & Friendships)

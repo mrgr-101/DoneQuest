@@ -116,6 +116,59 @@ FROM months
 LEFT JOIN monthly_users USING (bulan)
 ORDER BY months.bulan;
 
--- BAGIAN 4: CATEGORY (ANGGOTA 3)
+-- BAGIAN 4: CATEGORY (Raffi)
+-- Judul: Popularitas dan tingkat penyelesaian per kategori
+-- Pertanyaan: kategori apa yang paling sering dibuat user dan kategori mana yang paling sering diselesaikan?
+SELECT
+    category,
+    COUNT(*) AS total_quest,
+    COUNT(*) FILTER (
+        WHERE status = 'completed' OR is_completed = TRUE
+    ) AS quest_selesai,
+    ROUND(
+        100.0 * COUNT(*) FILTER (
+            WHERE status = 'completed' OR is_completed = TRUE
+        ) / NULLIF(COUNT(*), 0),
+        2
+    ) AS completion_rate
+FROM public.quests
+WHERE created_at >= '2026-11-01'
+  AND created_at < '2026-12-01'
+GROUP BY category
+ORDER BY total_quest DESC;
+
+-- Judul: Perbandingan Daily vs Custom Quest
+-- Pertanyaan: Perbandingan dua jenis quest: - Daily Quest (is_daily = TRUE) - Custom Quest (is_daily = FALSE)?
+SELECT
+    CASE
+        WHEN is_daily = TRUE THEN 'Harian'
+        ELSE 'Custom'
+    END AS tipe_quest,
+
+    COUNT(*) AS total_quest,
+
+    COUNT(*) FILTER (
+        WHERE status = 'completed' OR is_completed = TRUE
+    ) AS quest_selesai,
+
+    ROUND(
+        100.0 * COUNT(*) FILTER (
+            WHERE status = 'completed' OR is_completed = TRUE
+        ) / NULLIF(COUNT(*), 0),
+        2
+    ) AS completion_rate,
+
+    COALESCE(
+        SUM(xp_reward) FILTER (
+            WHERE status = 'completed' OR is_completed = TRUE
+        ),
+        0
+    ) AS total_xp_diperoleh
+
+FROM public.quests
+WHERE created_at >= '2026-11-01'
+  AND created_at < '2026-12-01'
+GROUP BY is_daily
+ORDER BY total_quest DESC;
 
 -- BAGIAN 5: STATUS OPERASIONAL (RANDA)
