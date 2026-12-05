@@ -59,7 +59,13 @@ function getTodayRange() {
   start.setHours(0, 0, 0, 0)
   const end = new Date(start)
   end.setDate(end.getDate() + 1)
-  return { start: start.toISOString(), end: end.toISOString() }
+  return { startMs: start.getTime(), endMs: end.getTime() }
+}
+
+function isTimestampToday(dateString, todayRange) {
+  if (!dateString) return false
+  const ts = new Date(dateString).getTime()
+  return ts >= todayRange.startMs && ts < todayRange.endMs
 }
 
 function formatDate(dateString) {
@@ -157,21 +163,44 @@ export default function QuestPage() {
 
   const todayRange = useMemo(() => getTodayRange(), [])
 
-  const todayCompleted = useMemo(() => {
-    return quests.filter((quest) => {
-      if (quest.status !== 'completed' || !quest.completed_at) return false
-      const completedAt = new Date(quest.completed_at).getTime()
-      return completedAt >= new Date(todayRange.start).getTime()
-        && completedAt < new Date(todayRange.end).getTime()
+  const normalizedQuests = useMemo(() => {
+    return quests.map((quest) => {
+      const rawCompleted = quest.status === 'completed' || quest.is_completed
+      if (quest.is_daily && rawCompleted && !isTimestampToday(quest.completed_at, todayRange)) {
+        return {
+          ...quest,
+          effectiveStatus: 'pending',
+          effectiveCompleted: false,
+        }
+      }
+      return {
+        ...quest,
+        effectiveStatus: rawCompleted ? 'completed' : quest.status,
+        effectiveCompleted: rawCompleted,
+      }
     })
   }, [quests, todayRange])
 
+  const todayQuests = useMemo(() => {
+    return normalizedQuests.filter((quest) => {
+      if (quest.is_daily) return true
+      if (!quest.effectiveCompleted) return true
+      return isTimestampToday(quest.completed_at, todayRange)
+    })
+  }, [normalizedQuests, todayRange])
+
+  const todayCompleted = useMemo(() => {
+    return normalizedQuests.filter(
+      (quest) => quest.effectiveCompleted && isTimestampToday(quest.completed_at, todayRange),
+    )
+  }, [normalizedQuests, todayRange])
+
   const dailyQuests = useMemo(
-    () => quests.filter((quest) => quest.is_daily),
-    [quests],
+    () => todayQuests.filter((quest) => quest.is_daily),
+    [todayQuests],
   )
 
-  const dailyCompletedToday = todayCompleted.filter((quest) => quest.is_daily).length
+  const dailyCompletedToday = dailyQuests.filter((quest) => quest.effectiveCompleted).length
   const todayXp = todayCompleted.reduce((total, quest) => total + Number(quest.xp_reward || 0), 0)
   const todayCustomXp = todayCompleted
     .filter((quest) => !quest.is_daily)
@@ -182,13 +211,15 @@ export default function QuestPage() {
     : 0
 
   const filteredQuests = useMemo(() => {
-    return quests.filter((quest) => {
+    if (activeFilter === 'Selesai') {
+      return normalizedQuests.filter((quest) => quest.status === 'completed' || quest.is_completed)
+    }
+    return todayQuests.filter((quest) => {
       if (activeFilter === 'Harian') return quest.is_daily
       if (activeFilter === 'Custom') return !quest.is_daily
-      if (activeFilter === 'Selesai') return quest.status === 'completed' || quest.is_completed
       return true
     })
-  }, [quests, activeFilter])
+  }, [todayQuests, normalizedQuests, activeFilter])
 
   function updateForm(field, value) {
     setForm((current) => ({ ...current, [field]: value }))
@@ -271,7 +302,7 @@ export default function QuestPage() {
   }
 
   function startEditing(quest) {
-    if (quest.status === 'completed' || quest.is_completed) {
+    if (quest.effectiveCompleted) {
       setNotice('Quest yang sudah selesai tidak dapat diedit.')
       return
     }
@@ -296,13 +327,21 @@ export default function QuestPage() {
     setPageError('')
     setNotice('')
 
-    const payload = {
-      status: nextStatus,
-      is_completed: nextStatus === 'completed',
-      completed_at: nextStatus === 'completed' ? new Date().toISOString() : null,
-    }
-
     try {
+      if (quest.is_daily && quest.is_completed && !quest.effectiveCompleted && nextStatus === 'completed') {
+        await supabase
+          .from('quests')
+          .update({ status: 'pending', is_completed: false, completed_at: null })
+          .eq('id', quest.id)
+          .eq('user_id', userId)
+      }
+
+      const payload = {
+        status: nextStatus,
+        is_completed: nextStatus === 'completed',
+        completed_at: nextStatus === 'completed' ? new Date().toISOString() : null,
+      }
+
       const { data, error } = await supabase
         .from('quests')
         .update(payload)
@@ -318,8 +357,6 @@ export default function QuestPage() {
         const actualXp = Number(data.xp_reward || 0)
         const requestedXp = Number(quest.xp_reward || 0)
 
-        // Total XP diperbarui oleh database trigger. Frontend hanya membaca
-        // hasilnya agar reward tidak ditambahkan dua kali.
         const { data: profileData, error: profileError } = await supabase
           .from('profiles')
           .select('xp')
@@ -385,8 +422,8 @@ export default function QuestPage() {
     }
   }
 
-  const completedCount = quests.filter((quest) => quest.status === 'completed' || quest.is_completed).length
-  const inProgressCount = quests.filter((quest) => quest.status === 'in_progress').length
+  const completedTodayCount = todayCompleted.length
+  const inProgressCount = todayQuests.filter((quest) => quest.effectiveStatus === 'in_progress').length
 
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-[#0b0f19] px-4 py-7 text-slate-200 sm:px-6 lg:py-9">
@@ -415,11 +452,11 @@ export default function QuestPage() {
         <section className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="rounded-2xl border border-slate-800 bg-[#131b2e] p-4 sm:p-5">
             <div className="flex items-center justify-between text-slate-400">
-              <span className="text-xs font-medium sm:text-sm">Total Quest</span>
+              <span className="text-xs font-medium sm:text-sm">Quest Hari Ini</span>
               <Icon name="target" className="h-5 w-5 text-amber-400" />
             </div>
-            <p className="mt-3 text-2xl font-bold text-white sm:text-3xl">{quests.length}</p>
-            <p className="mt-1 text-xs text-slate-500">Semua tantanganmu</p>
+            <p className="mt-3 text-2xl font-bold text-white sm:text-3xl">{todayQuests.length}</p>
+            <p className="mt-1 text-xs text-slate-500">Tantangan aktif hari ini</p>
           </div>
           <div className="rounded-2xl border border-slate-800 bg-[#131b2e] p-4 sm:p-5">
             <div className="flex items-center justify-between text-slate-400">
@@ -431,11 +468,11 @@ export default function QuestPage() {
           </div>
           <div className="rounded-2xl border border-slate-800 bg-[#131b2e] p-4 sm:p-5">
             <div className="flex items-center justify-between text-slate-400">
-              <span className="text-xs font-medium sm:text-sm">Quest Selesai</span>
+              <span className="text-xs font-medium sm:text-sm">Selesai Hari Ini</span>
               <Icon name="check" className="h-5 w-5 text-emerald-400" />
             </div>
-            <p className="mt-3 text-2xl font-bold text-white sm:text-3xl">{completedCount}</p>
-            <p className="mt-1 text-xs text-slate-500">Pencapaianmu</p>
+            <p className="mt-3 text-2xl font-bold text-white sm:text-3xl">{completedTodayCount}</p>
+            <p className="mt-1 text-xs text-slate-500">Pencapaian hari ini</p>
           </div>
           <div className="rounded-2xl border border-amber-400/20 bg-gradient-to-br from-[#292238] to-[#131b2e] p-4 sm:p-5">
             <div className="flex items-center justify-between text-slate-300">
@@ -460,7 +497,9 @@ export default function QuestPage() {
           <section className="min-w-0 rounded-2xl border border-slate-800 bg-[#131b2e] p-4 shadow-xl shadow-black/10 sm:p-6 lg:p-7">
             <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div>
-                <h2 className="text-xl font-bold text-white">Daftar Quest</h2>
+                <h2 className="text-xl font-bold text-white">
+                  {activeFilter === 'Selesai' ? 'Riwayat Quest Selesai' : 'Daftar Quest Hari Ini'}
+                </h2>
                 <p className="mt-1 text-xs text-slate-500">Pilih tantangan dan lanjutkan progresmu.</p>
               </div>
               <span className="w-fit rounded-full border border-slate-700 bg-slate-800/60 px-3 py-1 text-xs font-semibold text-slate-300">
@@ -498,7 +537,10 @@ export default function QuestPage() {
             ) : (
               <div className="space-y-3" aria-live="polite">
                 {filteredQuests.map((quest) => {
-                  const completed = quest.status === 'completed' || quest.is_completed
+                  const completed = activeFilter === 'Selesai'
+                    ? (quest.status === 'completed' || quest.is_completed)
+                    : quest.effectiveCompleted
+                  const currentStatus = activeFilter === 'Selesai' ? 'completed' : quest.effectiveStatus
                   const busy = busyQuestId === quest.id
                   return (
                     <article key={quest.id} className={`rounded-xl border p-4 transition duration-200 ${completed ? 'border-emerald-500/15 bg-[#172438]/80' : 'border-slate-700/70 bg-[#192338] hover:border-amber-400/30 hover:bg-[#1e2b45]'}`}>
@@ -514,7 +556,7 @@ export default function QuestPage() {
                               <span className="rounded-md bg-slate-700/60 px-2 py-1 text-slate-300">{quest.category || 'Other'}</span>
                               <span className="rounded-md bg-slate-700/60 px-2 py-1 text-slate-300">{quest.is_daily ? 'Harian' : 'Custom'}</span>
                               <span className={`px-1 py-1 ${difficultyClasses(quest.difficulty)}`}>{quest.difficulty || 'Easy'}</span>
-                              <span className={`rounded-full border px-2 py-1 ${statusClasses(quest.status)}`}>{statusLabel(quest.status)}</span>
+                              <span className={`rounded-full border px-2 py-1 ${statusClasses(currentStatus)}`}>{statusLabel(currentStatus)}</span>
                             </div>
                             {completed && quest.completed_at && <p className="mt-2 text-[11px] text-slate-500">Selesai: {formatDate(quest.completed_at)}</p>}
                           </div>
@@ -547,10 +589,10 @@ export default function QuestPage() {
                               <button
                                 type="button"
                                 disabled={busy}
-                                onClick={() => changeStatus(quest, quest.status === 'in_progress' ? 'completed' : 'in_progress')}
+                                onClick={() => changeStatus(quest, currentStatus === 'in_progress' ? 'completed' : 'in_progress')}
                                 className="ml-1 inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-300 disabled:cursor-wait disabled:opacity-60"
                               >
-                                {busy ? 'Memproses...' : quest.status === 'in_progress' ? <><Icon name="check" className="h-3.5 w-3.5" /> Selesaikan</> : 'Mulai quest'}
+                                {busy ? 'Memproses...' : currentStatus === 'in_progress' ? <><Icon name="check" className="h-3.5 w-3.5" /> Selesaikan</> : 'Mulai quest'}
                               </button>
                             )}
                             {completed && <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-400/10 px-3 py-2 text-xs font-bold text-emerald-300"><Icon name="check" className="h-3.5 w-3.5" /> Selesai</span>}

@@ -73,7 +73,11 @@ export default function Profile() {
       const [profileResult, questResult, friendResult] = await Promise.all([
         supabase.from('profiles').select('id, username, email, avatar_url, xp, level, streak, created_at').eq('id', user.id).maybeSingle(),
         supabase.from('quests').select('id, title, category, xp_reward, is_daily, status, is_completed, completed_at, created_at').eq('user_id', user.id),
-        supabase.from('friendships').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('status', 'accepted'),
+        supabase
+          .from('friendships')
+          .select('id', { count: 'exact', head: true })
+          .or(`user_id.eq.${user.id},friend_id.eq.${user.id}`)
+          .eq('status', 'accepted'),
       ])
 
       if (!active) return

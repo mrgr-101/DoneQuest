@@ -93,15 +93,12 @@ export default function Login() {
     try {
       let email = loginIdentifier
       if (!loginIdentifier.includes('@')) {
-        const { data: profile, error: profileError } = await supabase
-          .from('profiles')
-          .select('email')
-          .eq('username', loginIdentifier)
-          .maybeSingle()
+        const { data: resolvedEmail, error: resolveError } = await supabase
+          .rpc('get_email_for_username', { p_username: loginIdentifier })
 
-        if (profileError) throw profileError
-        if (!profile?.email) throw new Error('Username tidak ditemukan.')
-        email = profile.email
+        if (resolveError) throw resolveError
+        if (!resolvedEmail) throw new Error('Username tidak ditemukan.')
+        email = resolvedEmail
       }
 
       const { error: signInError } = await supabase.auth.signInWithPassword({
@@ -141,14 +138,11 @@ export default function Login() {
 
     setSubmitting(true)
     try {
-      const { data: existingProfile, error: profileError } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('username', signupUsername)
-        .maybeSingle()
+      const { data: available, error: availabilityError } = await supabase
+        .rpc('check_username_available', { p_username: signupUsername })
 
-      if (profileError) throw profileError
-      if (existingProfile) throw new Error('Username sudah digunakan.')
+      if (availabilityError) throw availabilityError
+      if (!available) throw new Error('Username sudah digunakan.')
 
       const { data, error: signUpError } = await supabase.auth.signUp({
         email,
@@ -200,15 +194,12 @@ export default function Login() {
     try {
       let email = loginIdentifier
       if (!loginIdentifier.includes('@')) {
-        const { data: profile, error: profileError } = await supabase
-          .from('profiles')
-          .select('email')
-          .eq('username', loginIdentifier)
-          .maybeSingle()
+        const { data: resolvedEmail, error: resolveError } = await supabase
+          .rpc('get_email_for_username', { p_username: loginIdentifier })
 
-        if (profileError) throw profileError
-        if (!profile?.email) throw new Error('Username tidak ditemukan.')
-        email = profile.email
+        if (resolveError) throw resolveError
+        if (!resolvedEmail) throw new Error('Username tidak ditemukan.')
+        email = resolvedEmail
       }
 
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email)
