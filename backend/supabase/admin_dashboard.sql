@@ -172,3 +172,34 @@ GROUP BY is_daily
 ORDER BY total_quest DESC;
 
 -- BAGIAN 5: STATUS OPERASIONAL (RANDA)
+-- Judul: Distribusi Status Quest Operasional
+-- Pertanyaan: Bagaimana sebaran jumlah quest berdasarkan 3 status (pending, in_progress, completed) dan persentasenya?
+SELECT
+  status,
+  COUNT(id) AS jumlah_quest,
+  ROUND(
+    (COUNT(id)::NUMERIC / NULLIF(SUM(COUNT(id)) OVER (), 0)) * 100,
+    2
+  ) AS persentase_status
+FROM public.quests
+GROUP BY status
+ORDER BY jumlah_quest DESC;
+
+-- Judul: Deteksi Quest Macet (In Progress > 3 Hari)
+-- Pertanyaan: Quest mana saja yang masih berstatus 'in_progress' lebih dari 3 hari beserta durasi berjalannya?
+SELECT
+  q.id AS quest_id,
+  q.user_id,
+  p.username,
+  q.title,
+  q.category,
+  q.created_at,
+  ROUND(
+    EXTRACT(EPOCH FROM ((NOW() AT TIME ZONE 'Asia/Jakarta') - (q.created_at AT TIME ZONE 'Asia/Jakarta'))) / 86400,
+    1
+  ) AS hari_berjalan
+FROM public.quests q
+LEFT JOIN public.profiles p ON p.id = q.user_id
+WHERE q.status = 'in_progress'
+  AND (q.created_at AT TIME ZONE 'Asia/Jakarta') < ((NOW() AT TIME ZONE 'Asia/Jakarta') - INTERVAL '3 days')
+ORDER BY q.created_at ASC;
