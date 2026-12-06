@@ -97,10 +97,6 @@ INSERT INTO public.quests (
   id, user_id, title, description, category, difficulty, xp_reward,
   is_daily, status, is_completed, created_at, completed_at
 ) VALUES
-INSERT INTO public.quests (
-  id, user_id, title, description, category, difficulty, xp_reward,
-  is_daily, status, is_completed, created_at, completed_at
-) VALUES
   ('41111111-1111-1111-1111-111111111001', '11111111-1111-1111-1111-111111111105', 'Morning Workout', 'Olahraga pagi 15 menit', 'Fitness', 'Easy', 20, TRUE, 'completed', TRUE, '2026-11-01 07:00:00+07', '2026-11-01 07:30:00+07'),
   ('41111111-1111-1111-1111-111111111002', '11111111-1111-1111-1111-111111111105', 'Read 10 Pages', 'Membaca buku 10 halaman', 'Reading', 'Easy', 15, TRUE, 'completed', TRUE, '2026-11-02 08:00:00+07', '2026-11-02 09:00:00+07'),
   ('41111111-1111-1111-1111-111111111003', '11111111-1111-1111-1111-111111111105', 'Finish Daily Tasks', 'Menyelesaikan tiga tugas prioritas hari ini',  'Productivity', 'Medium', 30, FALSE, 'completed', TRUE,  '2026-11-03 09:00:00+07', '2026-11-03 11:00:00+07'),
