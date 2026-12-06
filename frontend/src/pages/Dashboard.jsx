@@ -83,6 +83,10 @@ export default function Dashboard() {
         if (userError) throw userError
         if (!user) throw new Error('Sesi login tidak ditemukan. Silakan login kembali.')
 
+        // Pastikan Daily Quest untuk tanggal Jakarta hari ini sudah dibuat.
+        const { error: generateError } = await supabase.rpc('generate_daily_quests')
+        if (generateError) throw generateError
+
         const [profileResult, questsResult] = await Promise.all([
           supabase
             .from('profiles')

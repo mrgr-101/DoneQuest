@@ -21,7 +21,6 @@ const EMPTY_FORM = {
   description: '',
   category: 'Learning',
   difficulty: 'Easy',
-  type: 'Custom',
   xp_reward: '60',
 }
 
@@ -54,18 +53,20 @@ function Icon({ name, className = 'h-5 w-5' }) {
   return <svg {...common}>{paths[name] || paths.spark}</svg>
 }
 
-function getTodayRange() {
-  const start = new Date()
-  start.setHours(0, 0, 0, 0)
-  const end = new Date(start)
-  end.setDate(end.getDate() + 1)
-  return { startMs: start.getTime(), endMs: end.getTime() }
+function getJakartaDateString(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date)
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]))
+  return `${values.year}-${values.month}-${values.day}`
 }
 
-function isTimestampToday(dateString, todayRange) {
+function isTimestampToday(dateString, todayDate) {
   if (!dateString) return false
-  const ts = new Date(dateString).getTime()
-  return ts >= todayRange.startMs && ts < todayRange.endMs
+  return getJakartaDateString(new Date(dateString)) === todayDate
 }
 
 function formatDate(dateString) {
@@ -111,6 +112,10 @@ export default function QuestPage() {
   const [notice, setNotice] = useState('')
 
   async function fetchQuests(id) {
+    // Idempotent: memastikan lima Daily Quest sistem tersedia untuk tanggal Jakarta hari ini.
+    const { error: generateError } = await supabase.rpc('generate_daily_quests')
+    if (generateError) throw generateError
+
     const { data, error } = await supabase
       .from('quests')
       .select('*')
@@ -140,6 +145,9 @@ export default function QuestPage() {
       setUserId(data.user.id)
 
       try {
+        const { error: generateError } = await supabase.rpc('generate_daily_quests')
+        if (generateError) throw generateError
+
         const { data: questData, error: questError } = await supabase
           .from('quests')
           .select('*')
@@ -161,49 +169,40 @@ export default function QuestPage() {
     }
   }, [])
 
-  const todayRange = useMemo(() => getTodayRange(), [])
+  const todayDate = getJakartaDateString()
 
-  const normalizedQuests = useMemo(() => {
-    return quests.map((quest) => {
-      const rawCompleted = quest.status === 'completed' || quest.is_completed
-      if (quest.is_daily && rawCompleted && !isTimestampToday(quest.completed_at, todayRange)) {
-        return {
-          ...quest,
-          effectiveStatus: 'pending',
-          effectiveCompleted: false,
-        }
-      }
-      return {
-        ...quest,
-        effectiveStatus: rawCompleted ? 'completed' : quest.status,
-        effectiveCompleted: rawCompleted,
-      }
-    })
-  }, [quests, todayRange])
+  const normalizedQuests = useMemo(() => quests.map((quest) => {
+    const rawCompleted = quest.status === 'completed' || quest.is_completed === true
+    return {
+      ...quest,
+      effectiveStatus: rawCompleted ? 'completed' : quest.status,
+      effectiveCompleted: rawCompleted,
+    }
+  }), [quests])
 
-  const todayQuests = useMemo(() => {
-    return normalizedQuests.filter((quest) => {
-      if (quest.is_daily) return true
-      if (!quest.effectiveCompleted) return true
-      return isTimestampToday(quest.completed_at, todayRange)
-    })
-  }, [normalizedQuests, todayRange])
+  const todayQuests = useMemo(() => normalizedQuests.filter((quest) => {
+    if (quest.quest_source === 'system_daily') {
+      return quest.daily_quest_date === todayDate
+    }
+    if (!quest.effectiveCompleted) return true
+    return isTimestampToday(quest.completed_at, todayDate)
+  }), [normalizedQuests, todayDate])
 
-  const todayCompleted = useMemo(() => {
-    return normalizedQuests.filter(
-      (quest) => quest.effectiveCompleted && isTimestampToday(quest.completed_at, todayRange),
-    )
-  }, [normalizedQuests, todayRange])
+  const todayCompleted = useMemo(() => normalizedQuests.filter(
+    (quest) => quest.effectiveCompleted && isTimestampToday(quest.completed_at, todayDate),
+  ), [normalizedQuests, todayDate])
 
   const dailyQuests = useMemo(
-    () => todayQuests.filter((quest) => quest.is_daily),
-    [todayQuests],
+    () => normalizedQuests.filter(
+      (quest) => quest.quest_source === 'system_daily' && quest.daily_quest_date === todayDate,
+    ),
+    [normalizedQuests, todayDate],
   )
 
   const dailyCompletedToday = dailyQuests.filter((quest) => quest.effectiveCompleted).length
   const todayXp = todayCompleted.reduce((total, quest) => total + Number(quest.xp_reward || 0), 0)
   const todayCustomXp = todayCompleted
-    .filter((quest) => !quest.is_daily)
+    .filter((quest) => quest.quest_source !== 'system_daily' && !quest.is_daily)
     .reduce((total, quest) => total + Number(quest.xp_reward || 0), 0)
   const remainingCustomXp = Math.max(0, CUSTOM_DAILY_XP_CAP - todayCustomXp)
   const dailyProgress = dailyQuests.length
@@ -215,11 +214,11 @@ export default function QuestPage() {
       return normalizedQuests.filter((quest) => quest.status === 'completed' || quest.is_completed)
     }
     return todayQuests.filter((quest) => {
-      if (activeFilter === 'Harian') return quest.is_daily
-      if (activeFilter === 'Custom') return !quest.is_daily
+      if (activeFilter === 'Harian') return quest.quest_source === 'system_daily' && quest.daily_quest_date === todayDate
+      if (activeFilter === 'Custom') return quest.quest_source !== 'system_daily'
       return true
     })
-  }, [todayQuests, normalizedQuests, activeFilter])
+  }, [todayQuests, normalizedQuests, activeFilter, todayDate])
 
   function updateForm(field, value) {
     setForm((current) => ({ ...current, [field]: value }))
@@ -243,8 +242,8 @@ export default function QuestPage() {
       setFormError('Judul quest wajib diisi.')
       return
     }
-    if (!Number.isInteger(xpReward) || xpReward < 5 || xpReward > 500) {
-      setFormError('XP reward harus berupa angka bulat antara 5–500.')
+    if (!Number.isInteger(xpReward) || xpReward < 5 || xpReward > 150) {
+      setFormError('XP reward harus berupa angka bulat antara 5–150.')
       return
     }
     if (!userId) {
@@ -258,7 +257,8 @@ export default function QuestPage() {
       category: form.category,
       difficulty: form.difficulty,
       xp_reward: xpReward,
-      is_daily: form.type === 'Harian',
+      is_daily: false,
+      quest_source: 'custom',
     }
 
     setSaving(true)
@@ -302,6 +302,10 @@ export default function QuestPage() {
   }
 
   function startEditing(quest) {
+    if (quest.quest_source === 'system_daily') {
+      setNotice('Daily Quest standar dikelola oleh sistem dan tidak dapat diedit.')
+      return
+    }
     if (quest.effectiveCompleted) {
       setNotice('Quest yang sudah selesai tidak dapat diedit.')
       return
@@ -313,7 +317,6 @@ export default function QuestPage() {
       description: quest.description || '',
       category: quest.category || 'Other',
       difficulty: quest.difficulty || 'Easy',
-      type: quest.is_daily ? 'Harian' : 'Custom',
       xp_reward: String(quest.xp_reward ?? 60),
     })
     setFormError('')
@@ -328,14 +331,6 @@ export default function QuestPage() {
     setNotice('')
 
     try {
-      if (quest.is_daily && quest.is_completed && !quest.effectiveCompleted && nextStatus === 'completed') {
-        await supabase
-          .from('quests')
-          .update({ status: 'pending', is_completed: false, completed_at: null })
-          .eq('id', quest.id)
-          .eq('user_id', userId)
-      }
-
       const payload = {
         status: nextStatus,
         is_completed: nextStatus === 'completed',
@@ -383,6 +378,10 @@ export default function QuestPage() {
   }
 
   async function deleteQuest(quest) {
+    if (quest.quest_source === 'system_daily') {
+      setNotice('Daily Quest standar dikelola oleh sistem dan tidak dapat dihapus.')
+      return
+    }
     if (!userId || busyQuestId) return
     const confirmed = window.confirm(`Hapus quest “${quest.title}”? Tindakan ini tidak dapat dibatalkan.`)
     if (!confirmed) return
@@ -554,7 +553,7 @@ export default function QuestPage() {
                             {quest.description && <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-slate-400">{quest.description}</p>}
                             <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] font-medium">
                               <span className="rounded-md bg-slate-700/60 px-2 py-1 text-slate-300">{quest.category || 'Other'}</span>
-                              <span className="rounded-md bg-slate-700/60 px-2 py-1 text-slate-300">{quest.is_daily ? 'Harian' : 'Custom'}</span>
+                              <span className="rounded-md bg-slate-700/60 px-2 py-1 text-slate-300">{quest.quest_source === 'system_daily' ? 'Daily Quest' : 'Custom'}</span>
                               <span className={`px-1 py-1 ${difficultyClasses(quest.difficulty)}`}>{quest.difficulty || 'Easy'}</span>
                               <span className={`rounded-full border px-2 py-1 ${statusClasses(currentStatus)}`}>{statusLabel(currentStatus)}</span>
                             </div>
@@ -565,7 +564,7 @@ export default function QuestPage() {
                         <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-700/60 pt-3 sm:flex-col sm:items-end sm:border-0 sm:pt-0">
                           <span className="whitespace-nowrap text-sm font-extrabold text-amber-400">+{Number(quest.xp_reward || 0)} XP</span>
                           <div className="flex items-center gap-1.5">
-                            {!completed && (
+                            {!completed && quest.quest_source !== 'system_daily' && (
                               <>
                                 <button
                                   type="button"
@@ -646,13 +645,9 @@ export default function QuestPage() {
                   </div>
                 </div>
 
-                <div>
-                  <label htmlFor="quest-frequency" className="mb-1.5 block text-xs font-semibold text-slate-300">Frekuensi quest</label>
-                  <select id="quest-frequency" value={form.type} onChange={(event) => updateForm('type', event.target.value)} className="w-full rounded-xl border border-slate-700 bg-[#192338] px-3 py-3 text-sm text-white outline-none focus:border-amber-400">
-                    <option value="Harian">Harian</option>
-                    <option value="Custom">Custom</option>
-                  </select>
-                  <p className="mt-1.5 text-[11px] leading-5 text-slate-500">Custom Quest mengikuti batas akumulasi reward maksimal 150 XP per hari.</p>
+                <div className="rounded-xl border border-amber-400/15 bg-amber-400/5 px-3.5 py-3">
+                  <p className="text-xs font-semibold text-amber-300">Custom Quest</p>
+                  <p className="mt-1 text-[11px] leading-5 text-slate-400">Lima Daily Quest standar disediakan otomatis oleh sistem. Quest yang kamu buat di sini akan menjadi Custom Quest.</p>
                 </div>
 
                 <div>
@@ -696,7 +691,7 @@ export default function QuestPage() {
                 <span className="text-xs text-slate-500">XP diperoleh hari ini</span>
                 <span className="text-sm font-extrabold text-amber-300">+{todayXp} XP</span>
               </div>
-              {dailyQuests.length === 0 && <p className="mt-3 text-xs leading-5 text-slate-500">Belum ada quest harian. Tambahkan quest dengan frekuensi Harian untuk mengisi progres ini.</p>}
+              {dailyQuests.length === 0 && <p className="mt-3 text-xs leading-5 text-slate-500">Daily Quest hari ini belum tersedia. Tekan Muat ulang untuk mencoba lagi.</p>}
             </section>
 
             <section className="rounded-2xl border border-amber-400/15 bg-gradient-to-br from-[#292238] to-[#131b2e] p-5 sm:p-6">
