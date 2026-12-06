@@ -54,7 +54,7 @@ WHERE created_at >= '2026-12-01 00:00:00+07'
   AND created_at < '2027-01-01 00:00:00+07';
 
 -- HASIL   :
--- https://drive.google.com/file/d/1evy2wBoW8daUc_48SqSOo9DoHYpHgJzJ/view?usp=drive_link
+-- https://drive.google.com/file/d/12QINqqGCNaTrHj181f_PodXoIII-sXiD/view?usp=drive_link
 
 
 -- ------------------------------------------------------------------------------------
@@ -115,7 +115,7 @@ LEFT JOIN completed_quests USING (bulan)
 ORDER BY months.bulan;
 
 -- HASIL   :
--- https://drive.google.com/file/d/1flEFL6UdpVOvGr3VzdI0HW_AwPhKhfre/view?usp=drive_link
+-- https://drive.google.com/file/d/150rcbvzqwZ0BjKk1mjyqh9_Rei0eJE-u/view?usp=drive_link
 
 
 -- ------------------------------------------------------------------------------------
@@ -143,7 +143,7 @@ GROUP BY category
 ORDER BY total_quest DESC;
 
 -- HASIL   :
--- https://drive.google.com/file/d/1SWBWKR4Ogsni1hUARGx2DQTQVwmSnNrl/view?usp=drive_link
+-- https://drive.google.com/file/d/1ni3-SM2fP0QjhKlJvxqwZ3dKBhKshpdc/view?usp=drive_link
 
 
 -- ------------------------------------------------------------------------------------
@@ -185,7 +185,7 @@ WHERE q.status = 'in_progress'
 ORDER BY q.created_at ASC;
 
 -- HASIL   :
--- https://drive.google.com/file/d/1FtjTEK544fEduVA_P1s7xeOYud-MCE2k/view?usp=drive_link
+-- https://drive.google.com/file/d/1lWs75PSXIsLXKlrg5pR4JVSP0Znw5WDw/view?usp=drive_link
 
 
 -- ------------------------------------------------------------------------------------
@@ -276,7 +276,7 @@ GROUP BY is_daily
 ORDER BY total_quest DESC;
 
 -- HASIL   :
--- https://drive.google.com/file/d/1flmrqEe1dRPAYETr71me0MDjPdOwEafi/view?usp=drive_link
+-- https://drive.google.com/file/d/1f_wuOX9ICMASi9qyD7aU0cLXiXuyeGOE/view?usp=drive_link
 
 
 -- ------------------------------------------------------------------------------------
@@ -297,8 +297,7 @@ GROUP BY status
 ORDER BY jumlah_quest DESC;
 
 -- HASIL   :
--- https://drive.google.com/file/d/1FxR8zgdaS5Ccpq8X8B1VE3Sevne-GCzr/view?usp=drive_link
-
+-- https://drive.google.com/file/d/1fpQwBmvwYjIMIP3gpwyZnEIl8tVufnaU/view?usp=drive_link
 
 -- ====================================================================================
 -- AKHIR FILE
