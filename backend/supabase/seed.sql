@@ -97,9 +97,25 @@ INSERT INTO public.quests (
   id, user_id, title, description, category, difficulty, xp_reward,
   is_daily, status, is_completed, created_at, completed_at
 ) VALUES
+INSERT INTO public.quests (
+  id, user_id, title, description, category, difficulty, xp_reward,
+  is_daily, status, is_completed, created_at, completed_at
+) VALUES
   ('41111111-1111-1111-1111-111111111001', '11111111-1111-1111-1111-111111111105', 'Morning Workout', 'Olahraga pagi 15 menit', 'Fitness', 'Easy', 20, TRUE, 'completed', TRUE, '2026-11-01 07:00:00+07', '2026-11-01 07:30:00+07'),
   ('41111111-1111-1111-1111-111111111002', '11111111-1111-1111-1111-111111111105', 'Read 10 Pages', 'Membaca buku 10 halaman', 'Reading', 'Easy', 15, TRUE, 'completed', TRUE, '2026-11-02 08:00:00+07', '2026-11-02 09:00:00+07'),
-  ('41111111-1111-1111-1111-111111111003', '11111111-1111-1111-1111-111111111105', 'Finish Daily Tasks', 'Menyelesaikan tiga tugas prioritas hari ini', 'Productivity', 'Medium', 30, FALSE, 'completed', TRUE, '2026-11-03 09:00:00+07', '2026-11-03 11:00:00+07')
+  ('41111111-1111-1111-1111-111111111003', '11111111-1111-1111-1111-111111111105', 'Finish Daily Tasks', 'Menyelesaikan tiga tugas prioritas hari ini',  'Productivity', 'Medium', 30, FALSE, 'completed', TRUE,  '2026-11-03 09:00:00+07', '2026-11-03 11:00:00+07'),
+  ('41111111-1111-1111-1111-111111111004', '11111111-1111-1111-1111-111111111105', 'Meditasi 10 Menit', 'Meditasi pagi untuk menenangkan pikiran', 'Mindfulness',  'Easy',   10, TRUE,  'completed', TRUE,  '2026-11-05 06:30:00+07', '2026-11-05 06:45:00+07'),
+  ('41111111-1111-1111-1111-111111111005', '11111111-1111-1111-1111-111111111105', 'Minum Air 2 Liter', 'Memenuhi target hidrasi harian', 'Health', 'Easy', 10, TRUE,  'completed', TRUE,  '2026-11-07 20:00:00+07', '2026-11-07 21:00:00+07'),
+  ('41111111-1111-1111-1111-111111111006', '11111111-1111-1111-1111-111111111105', 'Belajar Coding 1 Jam', 'Latihan React hooks dan state management', 'Learning', 'Medium', 25, FALSE, 'completed', TRUE,  '2026-11-09 19:00:00+07', '2026-11-09 20:15:00+07'),
+  ('41111111-1111-1111-1111-111111111007', '11111111-1111-1111-1111-111111111105', 'Review Budget Bulanan', 'Cek pengeluaran dan sisa budget November', 'Finance', 'Medium', 20, FALSE, 'pending', FALSE, '2026-11-11 10:00:00+07', NULL),
+  ('41111111-1111-1111-1111-111111111008', '11111111-1111-1111-1111-111111111105', 'Jalan Santai Sore', 'Jalan santai 20 menit keliling komplek', 'Fitness', 'Easy', 15, TRUE,  'completed', TRUE,  '2026-11-13 17:00:00+07', '2026-11-13 17:25:00+07'),
+  ('41111111-1111-1111-1111-111111111009', '11111111-1111-1111-1111-111111111105', 'Menulis Jurnal Harian', 'Refleksi pencapaian hari ini',  'Mindfulness',  'Easy', 10, TRUE,  'completed', TRUE,  '2026-11-15 21:00:00+07', '2026-11-15 21:20:00+07'),
+  ('41111111-1111-1111-1111-111111111010', '11111111-1111-1111-1111-111111111105', 'Deep Work 90 Menit', 'Fokus kerja tanpa distraksi', 'Productivity', 'Hard', 50, FALSE, 'in_progress', FALSE, '2026-11-18 09:00:00+07', NULL),
+  ('41111111-1111-1111-1111-111111111011', '11111111-1111-1111-1111-111111111105', 'Latihan Speaking Inggris','Latihan speaking 15 menit via app', 'Learning', 'Medium', 20, TRUE,  'completed', TRUE,  '2026-11-20 08:00:00+07', '2026-11-20 08:20:00+07'),
+  ('41111111-1111-1111-1111-111111111012', '11111111-1111-1111-1111-111111111105', 'Stretching Sebelum Tidur','Peregangan ringan 5 menit', 'Health', 'Easy', 10, TRUE, 'pending', FALSE, '2026-11-22 22:00:00+07', NULL),
+  ('41111111-1111-1111-1111-111111111013', '11111111-1111-1111-1111-111111111105', 'Baca 20 Halaman', 'Membaca buku non-fiksi 20 halaman', 'Reading', 'Medium', 25, FALSE, 'completed', TRUE, '2026-11-25 20:00:00+07', '2026-11-25 21:10:00+07'),
+  ('41111111-1111-1111-1111-111111111014', '11111111-1111-1111-1111-111111111105', 'Rencana Desember','Menyusun rencana dan target Desember', 'Productivity', 'Medium', 30, FALSE, 'completed', TRUE, '2026-11-28 19:00:00+07', '2026-11-28 20:00:00+07'),
+  ('41111111-1111-1111-1111-111111111015', '11111111-1111-1111-1111-111111111105', 'Refleksi Akhir Bulan', 'Refleksi pencapaian selama November', 'Mindfulness',  'Hard',   40, FALSE, 'completed', TRUE, '2026-11-30 20:00:00+07', '2026-11-30 21:00:00+07')
 ON CONFLICT (id) DO NOTHING;
 
 -- Data Dummy Randa (Lintas Okt-Des 2026 & Friendships)
@@ -174,3 +190,15 @@ WHERE NOT EXISTS (
   FROM auth.identities i
   WHERE i.user_id = u.id AND i.provider = 'email'
 );
+
+-- Tandai Daily Quest lama sebagai riwayat berdasarkan tanggal pembuatannya.
+-- Data lama tidak dihapus dan Custom Quest tetap terpisah.
+UPDATE public.quests
+SET daily_quest_date = (created_at AT TIME ZONE 'Asia/Jakarta')::DATE,
+    quest_source = 'system_daily'
+WHERE is_daily = TRUE
+  AND daily_quest_date IS NULL;
+
+-- Generate 5 Daily Quest standar yang sama untuk seluruh user pada hari ini.
+-- Fungsi idempotent sehingga seed dapat dijalankan ulang tanpa duplikasi.
+SELECT public.generate_daily_quests();
