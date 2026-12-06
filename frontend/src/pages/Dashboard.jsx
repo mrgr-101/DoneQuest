@@ -48,6 +48,23 @@ function WelcomeArtwork() {
   )
 }
 
+function getJakartaTodayDateStr() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
+}
+
+function getDayDiffFromJakartaToday(lastActiveDateStr) {
+  if (!lastActiveDateStr) return Infinity
+  const todayStr = getJakartaTodayDateStr()
+  const lastMs = new Date(`${lastActiveDateStr}T00:00:00`).getTime()
+  const todayMs = new Date(`${todayStr}T00:00:00`).getTime()
+  return Math.floor((todayMs - lastMs) / (1000 * 60 * 60 * 24))
+}
+
 export default function Dashboard() {
   const [profile, setProfile] = useState(null)
   const [questStats, setQuestStats] = useState({ total: 0, completed: 0 })
@@ -69,7 +86,7 @@ export default function Dashboard() {
         const [profileResult, questsResult] = await Promise.all([
           supabase
             .from('profiles')
-            .select('username, xp, level, streak')
+            .select('username, xp, level, streak, last_active_date')
             .eq('id', user.id)
             .maybeSingle(),
           supabase
@@ -82,11 +99,26 @@ export default function Dashboard() {
         if (questsResult.error) throw questsResult.error
         if (!profileResult.data) throw new Error('Profil akun tidak ditemukan.')
 
+        let resolvedProfile = profileResult.data
+        const currentStreak = Number(resolvedProfile.streak ?? 0)
+        const dayDiff = getDayDiffFromJakartaToday(resolvedProfile.last_active_date)
+
+        if (currentStreak > 0 && dayDiff > 1) {
+          const { error: resetError } = await supabase
+            .from('profiles')
+            .update({ streak: 0 })
+            .eq('id', user.id)
+
+          if (!resetError) {
+            resolvedProfile = { ...resolvedProfile, streak: 0 }
+          }
+        }
+
         if (!active) return
         const completed = questsResult.data.filter(
           (quest) => quest.status === 'completed' || quest.is_completed === true,
         ).length
-        setProfile(profileResult.data)
+        setProfile(resolvedProfile)
         setQuestStats({ total: questsResult.data.length, completed })
       } catch (error) {
         if (active) setLoadError(error.message || 'Gagal memuat ringkasan dashboard.')
@@ -186,7 +218,11 @@ export default function Dashboard() {
             <h2 className="mb-2 text-2xl font-bold text-gray-100 sm:text-3xl">
               {loading ? 'Memuat...' : `${profile?.streak ?? 0} hari`}
             </h2>
-            <p className="text-sm text-gray-400">Streak saat ini</p>
+            <p className="text-sm text-gray-400">
+              {Number(profile?.streak ?? 0) > 0
+                ? 'Pertahankan dengan menyelesaikan minimal 1 quest hari ini'
+                : 'Selesaikan 1 quest hari ini untuk memulai streak'}
+            </p>
           </section>
         </aside>
     </main>

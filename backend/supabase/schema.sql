@@ -6,9 +6,12 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   xp INT DEFAULT 0,
   level INT DEFAULT 1,
   streak INT DEFAULT 0,
-  last_active_date DATE DEFAULT CURRENT_DATE,
+  last_active_date DATE DEFAULT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+ALTER TABLE public.profiles
+  ALTER COLUMN last_active_date SET DEFAULT NULL;
 
 CREATE TABLE IF NOT EXISTS public.quests (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -57,8 +60,8 @@ BEGIN
     requested_username := split_part(NEW.email, '@', 1);
   END IF;
 
-  INSERT INTO public.profiles (id, username, email)
-  VALUES (NEW.id, requested_username, NEW.email)
+  INSERT INTO public.profiles (id, username, email, xp, level, streak, last_active_date)
+  VALUES (NEW.id, requested_username, NEW.email, 0, 1, 0, NULL)
   ON CONFLICT (id) DO UPDATE
   SET username = EXCLUDED.username,
       email = EXCLUDED.email;

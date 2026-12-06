@@ -33,7 +33,7 @@ SELECT
 FROM public.profiles;
 
 -- HASIL   :
--- https://drive.google.com/file/d/19ubgSMn1xbNOGM9rHK4neF0yNIUcwSr1/view?usp=drive_link
+-- https://drive.google.com/file/d/1WVGiwKjdVjW8BTP6bCC5Zy3ytEH8Sjj3/view?usp=drive_link
 
 
 -- ------------------------------------------------------------------------------------
@@ -158,7 +158,7 @@ ORDER BY xp DESC, streak DESC
 LIMIT 5;
 
 -- HASIL   :
--- https://drive.google.com/file/d/17K5NVbrNbSIqevWHAQBtLLEHC-vzVqHc/view?usp=drive_link
+-- https://drive.google.com/file/d/165vAWdB7YwWihSNFaksXkNQVTz7G7r39/view?usp=drive_link
 
 
 -- ------------------------------------------------------------------------------------

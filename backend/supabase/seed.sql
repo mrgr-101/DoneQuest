@@ -23,22 +23,23 @@ SET raw_user_meta_data = COALESCE(raw_user_meta_data, '{}'::JSONB) || '{"usernam
 WHERE id = '11111111-1111-1111-1111-111111111103';
 
 -- Master Data Profiles
-INSERT INTO public.profiles (id, username, email, xp, level, streak, created_at) VALUES
-  ('11111111-1111-1111-1111-111111111101', 'alif_rafi', 'alif@donequest.id', 1450, 15, 14, '2026-10-01 08:00:00+07'),
-  ('11111111-1111-1111-1111-111111111102', 'frederico_ms', 'frederico@donequest.id', 1280, 13, 11, '2026-10-02 09:15:00+07'),
-  ('11111111-1111-1111-1111-111111111103', 'user 123', 'daffa@donequest.id', 1120, 12, 9, '2026-10-03 10:30:00+07'),
-  ('11111111-1111-1111-1111-111111111104', 'randa_sembiring', 'randa@donequest.id', 980, 10, 7, '2026-10-05 11:00:00+07'),
-  ('11111111-1111-1111-1111-111111111105', 'raffi_ghifari', 'raffi@donequest.id', 890, 9, 6, '2026-10-06 14:20:00+07'),
-  ('11111111-1111-1111-1111-111111111106', 'nadia_putri', 'nadia@donequest.id', 760, 8, 5, '2026-10-10 08:45:00+07'),
-  ('11111111-1111-1111-1111-111111111107', 'kevin_tan', 'kevin@donequest.id', 640, 7, 4, '2026-10-15 16:00:00+07'),
-  ('11111111-1111-1111-1111-111111111108', 'siti_arahmah', 'siti@donequest.id', 510, 6, 3, '2026-10-20 13:10:00+07'),
-  ('11111111-1111-1111-1111-111111111109', 'budi_santoso', 'budi@donequest.id', 320, 4, 2, '2026-11-01 09:00:00+07'),
-  ('11111111-1111-1111-1111-111111111110', 'clarissa_lim', 'clarissa@donequest.id', 150, 2, 1, '2026-11-12 17:30:00+07')
+INSERT INTO public.profiles (id, username, email, xp, level, streak, last_active_date, created_at) VALUES
+  ('11111111-1111-1111-1111-111111111101', 'alif_rafi', 'alif@donequest.id', 1450, 15, 0, NULL, '2026-10-01 08:00:00+07'),
+  ('11111111-1111-1111-1111-111111111102', 'frederico_ms', 'frederico@donequest.id', 1280, 13, 0, NULL, '2026-10-02 09:15:00+07'),
+  ('11111111-1111-1111-1111-111111111103', 'user 123', 'daffa@donequest.id', 1120, 12, 0, NULL, '2026-10-03 10:30:00+07'),
+  ('11111111-1111-1111-1111-111111111104', 'randa_sembiring', 'randa@donequest.id', 980, 10, 0, NULL, '2026-10-05 11:00:00+07'),
+  ('11111111-1111-1111-1111-111111111105', 'raffi_ghifari', 'raffi@donequest.id', 890, 9, 0, NULL, '2026-10-06 14:20:00+07'),
+  ('11111111-1111-1111-1111-111111111106', 'nadia_putri', 'nadia@donequest.id', 760, 8, 0, NULL, '2026-10-10 08:45:00+07'),
+  ('11111111-1111-1111-1111-111111111107', 'kevin_tan', 'kevin@donequest.id', 640, 7, 0, NULL, '2026-10-15 16:00:00+07'),
+  ('11111111-1111-1111-1111-111111111108', 'siti_arahmah', 'siti@donequest.id', 510, 6, 0, NULL, '2026-10-20 13:10:00+07'),
+  ('11111111-1111-1111-1111-111111111109', 'budi_santoso', 'budi@donequest.id', 320, 4, 0, NULL, '2026-11-01 09:00:00+07'),
+  ('11111111-1111-1111-1111-111111111110', 'clarissa_lim', 'clarissa@donequest.id', 150, 2, 0, NULL, '2026-11-12 17:30:00+07')
 ON CONFLICT (id) DO UPDATE SET
   username = EXCLUDED.username,
   xp = EXCLUDED.xp,
   level = EXCLUDED.level,
-  streak = EXCLUDED.streak,
+  streak = 0,
+  last_active_date = NULL,
   created_at = EXCLUDED.created_at;
 
 INSERT INTO public.friendships (user_id, friend_id, status) VALUES

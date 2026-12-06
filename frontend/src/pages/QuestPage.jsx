@@ -359,18 +359,18 @@ export default function QuestPage() {
 
         const { data: profileData, error: profileError } = await supabase
           .from('profiles')
-          .select('xp')
+          .select('xp, level, streak')
           .eq('id', userId)
           .maybeSingle()
 
-        const totalXpMessage = !profileError && profileData
-          ? ` Total XP akun: ${Number(profileData.xp || 0).toLocaleString('id-ID')} XP.`
+        const statsMessage = !profileError && profileData
+          ? ` Total XP: ${Number(profileData.xp || 0).toLocaleString('id-ID')} XP • Level ${profileData.level ?? 1} • Streak ${profileData.streak ?? 0} hari.`
           : ''
 
         if (!quest.is_daily && actualXp < requestedXp) {
-          setNotice(`Quest selesai. Reward disesuaikan database menjadi ${actualXp} XP karena batas Custom Quest 150 XP/hari.${totalXpMessage}`)
+          setNotice(`Quest selesai. Reward disesuaikan database menjadi ${actualXp} XP karena batas Custom Quest 150 XP/hari.${statsMessage}`)
         } else {
-          setNotice(`Quest selesai! Reward quest: ${actualXp} XP.${totalXpMessage}`)
+          setNotice(`Quest selesai! Reward: +${actualXp} XP.${statsMessage}`)
         }
       } else {
         setNotice('Status quest berhasil diperbarui.')
@@ -648,7 +648,7 @@ export default function QuestPage() {
 
                 <div>
                   <label htmlFor="quest-frequency" className="mb-1.5 block text-xs font-semibold text-slate-300">Frekuensi quest</label>
-                  <select id="quest-frequency" value={form.type} onChange={(event) => updateForm('type', event.target.value)} className="w-full rounded-xl border border-slate-700 bg-[#192338] px-3.5 py-3 text-sm text-white outline-none focus:border-amber-400">
+                  <select id="quest-frequency" value={form.type} onChange={(event) => updateForm('type', event.target.value)} className="w-full rounded-xl border border-slate-700 bg-[#192338] px-3 py-3 text-sm text-white outline-none focus:border-amber-400">
                     <option value="Harian">Harian</option>
                     <option value="Custom">Custom</option>
                   </select>
