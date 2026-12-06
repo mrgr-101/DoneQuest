@@ -25,12 +25,94 @@ CREATE TABLE IF NOT EXISTS public.quests (
   status VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending', 'in_progress', 'completed')),
   is_completed BOOLEAN DEFAULT FALSE,
   completed_at TIMESTAMP WITH TIME ZONE,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  daily_quest_date DATE,
+  quest_source TEXT NOT NULL DEFAULT 'custom'
+    CHECK (quest_source IN ('custom', 'system_daily'))
 );
 
 ALTER TABLE public.quests 
 ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'pending' 
 CHECK (status IN ('pending', 'in_progress', 'completed'));
+
+
+-- Penanda tanggal untuk membedakan Daily Quest setiap hari.
+ALTER TABLE public.quests
+  ADD COLUMN IF NOT EXISTS daily_quest_date DATE;
+
+ALTER TABLE public.quests
+  ADD COLUMN IF NOT EXISTS quest_source TEXT NOT NULL DEFAULT 'custom'
+  CHECK (quest_source IN ('custom', 'system_daily'));
+
+-- Satu judul Daily Quest sistem hanya boleh muncul sekali per user per tanggal.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_daily_quest_user_date_title
+  ON public.quests (user_id, daily_quest_date, title)
+  WHERE daily_quest_date IS NOT NULL
+    AND quest_source = 'system_daily';
+
+-- Membuat tepat 5 Daily Quest standar untuk setiap user pada tanggal tertentu.
+-- Aman dipanggil berulang kali: quest yang sudah ada tidak akan diduplikasi.
+CREATE OR REPLACE FUNCTION public.generate_daily_quests(
+  p_date DATE DEFAULT ((NOW() AT TIME ZONE 'Asia/Jakarta')::DATE)
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  INSERT INTO public.quests (
+    user_id,
+    title,
+    description,
+    category,
+    difficulty,
+    xp_reward,
+    is_daily,
+    status,
+    is_completed,
+    created_at,
+    daily_quest_date,
+    quest_source
+  )
+  SELECT
+    p.id,
+    q.title,
+    q.description,
+    q.category,
+    q.difficulty,
+    q.xp_reward,
+    TRUE,
+    'pending',
+    FALSE,
+    (p_date::TIMESTAMP AT TIME ZONE 'Asia/Jakarta'),
+    p_date,
+    'system_daily'
+  FROM public.profiles p
+  CROSS JOIN (
+    VALUES
+      ('Minum Air Putih 2 Liter',
+       'Memenuhi target hidrasi harian dengan minum air putih secara bertahap.',
+       'Health', 'Easy', 20),
+      ('Rapikan Tempat Tidur',
+       'Merapikan tempat tidur setelah bangun pagi.',
+       'Productivity', 'Easy', 20),
+      ('Olahraga Ringan 20 Menit',
+       'Melakukan aktivitas fisik ringan selama minimal 20 menit.',
+       'Fitness', 'Medium', 30),
+      ('Belajar atau Membaca 15 Menit',
+       'Meluangkan waktu minimal 15 menit untuk belajar atau membaca.',
+       'Learning', 'Medium', 30),
+      ('Menulis Jurnal 5 Menit',
+       'Mencatat kegiatan, evaluasi singkat, atau rencana harian.',
+       'Mindset', 'Easy', 20)
+  ) AS q(title, description, category, difficulty, xp_reward)
+  ON CONFLICT (user_id, daily_quest_date, title)
+    WHERE daily_quest_date IS NOT NULL
+      AND quest_source = 'system_daily'
+  DO NOTHING;
+END;
+$$;
 
 CREATE TABLE IF NOT EXISTS public.friendships (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -65,6 +147,9 @@ BEGIN
   ON CONFLICT (id) DO UPDATE
   SET username = EXCLUDED.username,
       email = EXCLUDED.email;
+
+  -- Pastikan akun baru langsung memiliki 5 Daily Quest hari ini.
+  PERFORM public.generate_daily_quests();
 
   RETURN NEW;
 EXCEPTION
